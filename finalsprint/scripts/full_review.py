@@ -47,7 +47,7 @@ def snapshot(course, player, identity, assets, review, answers, chunks):
                 if not len(doc) or not pdf_reader.valid_index(doc):
                     raise ValueError("试卷或答案 PDF 损坏")
                 targets.extend(f"{pdf.name}/第{page+1}页" for page in range(len(doc)))
-        targets.extend(paper["id"]+"/"+x for x in ("命题依据与变式", "试卷排版", "答案与采分点", "电子交卷和错题本"))
+        targets.extend(paper["id"]+"/"+x for x in ("范围与套数、逐卷章节权重及跨卷去重", "命题依据与变式", "试卷排版", "答案与采分点", "电子交卷和错题本"))
     targets.extend("模块/"+s["id"] for s in (player or {}).get("sections",[]))
     targets.extend(sorted(assets))
     files = {p.relative_to(root).as_posix():digest(p) for p in root.rglob("*") if p.is_file() and not p.is_symlink()}
