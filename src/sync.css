@@ -1,0 +1,31 @@
+.dialog.sync-panel{width:min(510px,calc(100vw - 28px));max-height:88dvh}
+.sync-course,.sync-section h3,.sync-actions,.sync-status,.sync-account,.sync-guide a,.sync-edit-domain{display:flex;align-items:center;gap:8px}
+.sync-course{padding:10px 13px;border-radius:8px;background:var(--soft);color:var(--muted);font-size:13px}
+.sync-course svg,.sync-section h3 svg,.sync-status svg,.sync-account svg{flex:none}
+.sync-course strong{font-weight:600;overflow-wrap:anywhere}
+.sync-section{padding:19px 0 15px;border-bottom:1px solid var(--line)}
+.sync-section h3{font-size:16px;margin:0 0 7px}
+.sync-section>p,.sync-section form>p,.sync-guide p{font-size:13px;line-height:1.65;color:var(--muted);margin:5px 0 11px}
+.sync-actions{flex-wrap:wrap;gap:7px;margin-top:10px}
+.sync-actions button{font-size:13px;line-height:1.4}
+.sync-file-meta{display:block;font-size:11px;color:var(--muted);margin-top:7px}
+.sync-panel form>label{display:block;margin-top:10px;font-size:12px;font-weight:600;color:var(--muted)}
+.sync-panel input:not([type=file]){display:block;width:100%;border-radius:7px;border:1px solid var(--line);margin-top:4px;min-height:39px;padding:8px 10px;background:var(--surface);color:var(--ink);font-size:14px;font-weight:400}
+.sync-panel input:focus-visible,.sync-panel button:focus-visible,.sync-panel summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sync-panel .sync-edit-domain{border:0;padding:1px 0;min-height:24px;background:none;color:var(--muted);font-size:12px;overflow-wrap:anywhere;text-align:left}
+.sync-guide{margin-top:12px;padding:9px 10px;border-radius:7px;background:var(--soft);font-size:12px}
+.sync-guide summary{cursor:pointer;color:var(--muted)}
+.sync-guide ol{list-style:none;padding:4px 0;margin:0}
+.sync-guide li{display:flex;align-items:center;gap:11px;margin:10px 0}
+.sync-guide .guide-icon{display:grid;place-content:center;flex:none;width:36px;height:36px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--accent)}
+.sync-guide p{font-size:12px;margin:2px 0}
+.sync-guide a{color:var(--accent);width:max-content;max-width:100%;text-decoration:underline;text-underline-offset:3px}
+.sync-status,.sync-feedback{padding:9px 12px;border-radius:7px;background:var(--soft);font-size:13px;overflow-wrap:anywhere}
+.sync-status.working{color:var(--muted)}
+.sync-section .sync-status.error,.sync-section .sync-status.notice{background:var(--tint);color:var(--accent)}
+.sync-panel .sync-account{color:var(--ink);overflow-wrap:anywhere}
+.sync-account svg{color:var(--accent)}
+.sync-feedback{margin:12px 0 0;line-height:1.55}
+.sync-panel .spinning{animation:sync-spin 1s linear infinite}
+@keyframes sync-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.sync-panel .spinning{animation:none}}

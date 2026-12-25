@@ -1,0 +1,7 @@
+{
+  "appId": "cn.finalsprint.offline",
+  "appName": "期末冲刺",
+  "webDir": "dist",
+  "android": {"adjustMarginsForEdgeToEdge": "auto"},
+  "server": {"androidScheme": "https"}
+}

@@ -1,0 +1,79 @@
+import copy
+import csv
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'finalsprint/scripts'))
+from order_lessons import plan
+from check_links import rows, HEADER, audit
+from validate_and_pack import pack_course, check_archive
+
+
+def point(key, kind, requires, source=1, node='intro'):
+    return dict(id=key,node_id=node,term=key,track='memory',definition=key+'的定义',source_ref='示例讲义',
+                sequence=dict(requires=requires,reason='讲解'+key+'所用的条件',source_order=source),
+                prompt=key+'的定义是什么？',recall=[key+'的定义'],check_ids={'判断':'check_'+key},lesson=dict(kind=kind,stage='基础',question='如何判断'+key,principle='判断条件',
+                            example='示例',boundary='边界',quiz_ids=[],
+                            goals=[dict(action='判断',criterion='准确',check='辨认'+key,answer=key)]))
+
+
+class Ordering(unittest.TestCase):
+    def setUp(self):
+        self.c = dict(outline_nodes=[dict(id=n,order=i,parent_id=None,title=n,priority='mid',focus='问题')
+                                     for i,n in enumerate(['intro','end'],1)],
+                      concept_cards=[point('compare','综合应用',['reform','date'],node='end'),
+                                     point('reform','机制',['date']),point('date','概念',[])],
+                      contrast_matrices=[],derivation_chains=[],quiz_items=[])
+
+    def test_parallel(self):
+        self.c['contrast_matrices']=[point('z','辨析',['date'],3),point('a','辨析',['date'],3)]
+        self.c['derivation_chains']=[point('algo','算法',['date'],2)]
+        for _ in range(2):
+            result=plan(self.c,assign=True)
+            self.assertEqual([p['id'] for p in result],['date','reform','algo','a','z','compare'])
+            self.assertEqual([r[1] for r in rows(self.c)],[p['id'] for p in result])
+            self.c['contrast_matrices'].reverse()
+
+    def test_reject(self):
+        for index, deps in [(0,[]),(1,['reform']),(1,['missing']),(1,['date','date']),
+                            (2,['reform']),(2,['compare'])]:
+            c=copy.deepcopy(self.c)
+            c['concept_cards'][index]['sequence']['requires']=deps
+            with self.assertRaises(ValueError): plan(c,assign=True)
+        plan(self.c,assign=True)
+        for name, value in [('reason',' '),('position',1),('source_order',0)]:
+            c=copy.deepcopy(self.c)
+            c['concept_cards'][0]['sequence'][name]=value
+            with self.assertRaises(ValueError): plan(c)
+        self.c['outline_nodes'][1]['order']=1
+        with self.assertRaises(ValueError): plan(self.c,assign=True)
+
+    def test_recall_pair(self):
+        from validate_and_pack import check_recall_pairs, CourseError
+        c=self.c['concept_cards'][0]
+        check_recall_pairs(self.c)
+        q=c.pop('prompt')
+        with self.assertRaises(CourseError): check_recall_pairs(self.c)
+        c['prompt']=q
+        c['lesson']['boundary']='正确吗？'
+        with self.assertRaises(CourseError): check_recall_pairs(self.c)
+
+    def test_review_pack(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            sheet=Path(tmp)/'review.tsv'
+            out=Path(tmp)/'test.frev'
+            plan(self.c,assign=True)
+            with sheet.open('w',encoding='utf8',newline='') as f:
+                csv.writer(f,delimiter='\t').writerows([HEADER]+[r+[r[1]+'联系','通过'] for r in rows(self.c)])
+            audit(self.c,sheet)
+            with self.assertRaises(ValueError):
+                pack_course(self.c,None,out,course_id='demo',title='历史示例',teaching=True)
+            pack_course(self.c,None,out,course_id='demo',title='历史示例',teaching=True,review=sheet)
+            check_archive(out,True)
+            self.c['concept_cards'][0]['sequence']['reason']='改变理由'
+            with self.assertRaises(ValueError): audit(self.c,sheet)
+
+if __name__=='__main__':
+    unittest.main()

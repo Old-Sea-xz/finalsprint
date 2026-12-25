@@ -1,0 +1,20 @@
+.g-label{font-size:15px;margin:14px 0 6px;color:var(--muted)}
+.g-source{display:flex;align-items:center;gap:12px;font-size:14px;margin-bottom:16px}
+.g-deck select,.g-source select{padding:8px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+.g-deck{font-size:14px}.g-deck small{font-size:13px;color:var(--muted)}.g-deck progress{width:100%;height:5px;accent-color:var(--accent);margin:16px 0;display:block}
+.g-face{display:flex;flex-direction:column;justify-content:space-between;gap:20px;align-items:center;cursor:pointer;min-height:275px;background:var(--soft);border-radius:16px;padding:22px;margin-bottom:22px}
+.g-face h2{font-size:clamp(20px,2vw,25px);max-width:545px;text-align:center;line-height:1.65}.g-face>div{font-size:16px;line-height:1.9}.g-face .rich+.rich{margin-top:10px}
+.g-face small:first-child{color:var(--accent)}.g-rate{display:flex;gap:10px;margin-top:10px}.g-rate button{flex:1;min-height:48px;font-size:16px}.g-rate button:hover{background:var(--tint);color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){.g-face>div{animation:turnface .16s ease-out}@keyframes turnface{from{opacity:.35;transform:rotateX(22deg)}}}
+@media(max-width:540px){.g-board .definition{display:grid;gap:4px;padding:12px 0}.g-face{padding:16px}.g-board .g-face h2{font-size:20px}}
+
+.review-line{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.review-line h5{margin:0}.review-empty{background:var(--soft);padding:20px;line-height:1.7;border-radius:12px}
+button.save-mark{border:1px solid var(--line);background:var(--surface);color:var(--muted);width:42px;height:42px;padding:0;border-radius:13px;touch-action:manipulation;user-select:none;-webkit-touch-callout:none;-webkit-user-select:none}
+button.save-mark svg{pointer-events:none}
+button.save-mark[aria-pressed=true],button.save-mark:hover{color:var(--accent);background:var(--tint)}
+.save-tip{position:fixed;z-index:9999;pointer-events:none;text-align:center;font:500 15px/40px system-ui,sans-serif;border-radius:22px;color:white;background:#262729;box-shadow:0 7px 21px #0003;white-space:nowrap}
+.study-leaf{display:flex}.study-jump{flex:1}.practice-pool-row h3{font-size:16px;margin:10px 0}
+.course-module section{padding:12px 0;border-top:1px solid var(--line)}
+.g-deck,.g-face,.g-source{line-height:1.7}.g-deck,.g-source,.practice-peak>.review-line{margin-block:16px}
+.g-deck select,.g-source select{max-width:100%}

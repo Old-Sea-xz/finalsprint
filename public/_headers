@@ -1,0 +1,8 @@
+/sw.js
+  Cache-Control: no-cache
+/release.json
+  Cache-Control: no-cache
+/runtime-config.json
+  Cache-Control: no-cache
+/releases/*.apk
+  Content-Type: application/vnd.android.package-archive
