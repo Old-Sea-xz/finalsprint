@@ -16,7 +16,7 @@ export function Rich({text = ''}) {
   })}</div>
 }
 
-function useImage(courseId, path, visible) {
+export function useImage(courseId, path, visible) {
   const [url,setUrl] = useState('')
   useEffect(() => {
     let cancelled = false, objectUrl

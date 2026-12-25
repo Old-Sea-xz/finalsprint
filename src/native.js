@@ -63,3 +63,5 @@ export async function shareProgress(file) {
   }
   return true
 }
+
+export const printExam = () => isAndroid() ? files.printExam() : window.print()

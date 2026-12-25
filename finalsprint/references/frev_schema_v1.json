@@ -5,6 +5,16 @@
   "additionalProperties": false,
   "required": ["outline_nodes", "concept_cards", "contrast_matrices", "derivation_chains", "quiz_items"],
   "properties": {
+    "mock_papers":{"type":"array","items":{"type":"object","additionalProperties":false,
+      "required":["id","title","minutes","total","basis","questions"],
+      "properties":{"id":{"$ref":"#/definitions/id"},"title":{"$ref":"#/definitions/text"},
+        "minutes":{"type":"integer","minimum":1,"maximum":600},"total":{"type":"integer","minimum":1,"maximum":10000},
+        "basis":{"$ref":"#/definitions/text"},
+        "questions":{"type":"array","minItems":1,"maxItems":500,"items":{"type":"object","additionalProperties":false,
+          "required":["quiz_id","section","points","variation"],"properties":{
+            "quiz_id":{"$ref":"#/definitions/id"},"section":{"$ref":"#/definitions/text"},
+            "points":{"type":"integer","minimum":1,"maximum":10000},"variation":{"$ref":"#/definitions/text"}
+          }}}}}},
     "outline_nodes": {"type": "array", "minItems": 1, "items": {"$ref": "#/definitions/node"}},
     "concept_cards": {"type": "array", "items": {"$ref": "#/definitions/concept"}},
     "contrast_matrices": {"type": "array", "items": {"$ref": "#/definitions/matrix"}},

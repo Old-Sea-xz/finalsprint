@@ -1,6 +1,6 @@
 ---
 name: finalsprint
-description: 将课程目录中的 PDF、PPTX、DOCX、图片、考纲或试卷编成 FinalSprint 离线 .frev。用于按资料生成考纲、讲解卡、辨析、计算模板和练习，供期末刷题及考前30min。
+description: 将课程目录中的 PDF、PPTX、DOCX、图片、考纲或试卷编成 FinalSprint 离线 .frev。用于按资料生成考纲、讲解卡、辨析、计算模板、练习和原创模拟卷，供期末刷题及考前30min。
 ---
 
 # 生成 FinalSprint 课程包
@@ -69,6 +69,10 @@ python scripts/order_lessons.py <工作目录>/outline.json -o <工作目录>/or
 ## 独立检查概念关系与承接
 
 在工作目录执行 python <Skill目录>/scripts/check_links.py course.json review.tsv --init。独立审查者按展示顺序逐行核查定义、机制、边界和换情境自测，逐行写出与前项的具体联系，首行写起点。区分并列、前提、应用、反例和跨专题转换，不把并列概念误写成必经步骤。逐项用讲解推导新场景答案，检查术语含义一致、前置条件完整，发现跳步先修正文。确认后在结论列填“通过”。执行 python <Skill目录>/scripts/check_links.py course.json review.tsv 验收。缺项、调序、内容改动必须复核，用新文件重建清单。未通过不得交付。脚本只核对清单与内容一致性，不能代替独立审读。
+
+## 3.1 模拟卷
+
+要求出模拟卷时，必须执行[二次命题和双文档输出](references/papers.md)，先生成可作答数据和两份独立 PDF，再执行全课复审。
 
 ## 4．全课程循环复审与交付
 

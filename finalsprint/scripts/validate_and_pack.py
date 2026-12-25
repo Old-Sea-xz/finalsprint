@@ -266,6 +266,24 @@ def check_teaching(course):
 
 def check_course(course, assets, teaching=False):
     schema_check(COURSE_RULES, course, "course.json")
+    papers, used = set(), set()
+    bank = {q['id']:q for q in course['quiz_items']}
+    for i, paper in enumerate(course.get('mock_papers', [])):
+        if paper['id'] in papers or sum(row['points'] for row in paper['questions']) != paper['total']:
+            raise CourseError(('mock_papers',i), '卷号重复或分值合计错误')
+        papers.add(paper['id'])
+        for j, row in enumerate(paper['questions']):
+            key = row['quiz_id']
+            q = bank.get(key)
+            if (not q or (not q['q_type'].startswith('mcq_') and q.get('options')) or key in used or not q.get('answer') or not q.get('explanation','').strip()
+                or q.get('exam_refs') or q.get('answer_status')=='unavailable'
+                or not q.get('source_ref','').startswith('模拟卷') or q.get('legacy',{}).get('verification_status')=='reference_only'):
+                raise CourseError(('mock_papers',i,'questions',j), '题目缺失、跨卷重复、缺答案解析或来源未标模拟卷')
+            used.add(key)
+    if papers and any(q.get('source_ref','').startswith('模拟卷') and q['id'] not in used for q in bank.values()):
+        raise CourseError(('mock_papers',), '存在未编入试卷的模拟题')
+    if any(t.get('worked_example_ref') in used for t in course['derivation_chains']):
+        raise CourseError(('derivation_chains',), '模拟题不能作为考纲例题')
     if teaching:
         check_display_sources(course)
     if teaching or any("lesson" in row for key in BLOCKS[1:4] for row in course[key]):

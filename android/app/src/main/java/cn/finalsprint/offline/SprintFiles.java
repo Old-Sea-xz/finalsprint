@@ -33,6 +33,20 @@ public class SprintFiles extends Plugin {
 
     private final ExecutorService network = Executors.newFixedThreadPool(2);
     @PluginMethod
+    public void printExam(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            try {
+                android.print.PrintManager manager = (android.print.PrintManager)
+                    getActivity().getSystemService(android.content.Context.PRINT_SERVICE);
+                String title = "FinalSprint";
+                manager.print(title, getBridge().getWebView().createPrintDocumentAdapter(title),
+                    new android.print.PrintAttributes.Builder().setMediaSize(android.print.PrintAttributes.MediaSize.ISO_A4).build());
+                call.resolve();
+            } catch (Exception e) { call.reject("无法启动系统打印服务"); }
+        });
+    }
+
+    @PluginMethod
     public void discover(PluginCall call) {
         network.execute(() -> {
             String challenge=call.getString("challenge","");

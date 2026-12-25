@@ -1,0 +1,42 @@
+.exam-index section{border-bottom:1px solid var(--line);padding:22px 0}
+.exam-index h2{margin:0;font-size:21px}
+.exam-index p{font-size:14px;color:var(--muted)}
+.exam-actions,.exam-feedback{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.exam-actions button,.exam-feedback button{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--accent);font-size:14px;min-height:42px;padding:8px 14px}
+.exam-actions button:disabled{opacity:.52}
+.exam-tools{position:sticky;top:0;padding:10px 0;z-index:4;background:var(--canvas)}
+.exam-wrap{max-width:860px;margin:auto}
+.exam-sheet{margin:14px auto 30px;padding:6% 8%;background:white;color:#171717;border:1px solid #e7e8ea;font:16px/1.8 "Songti SC","SimSun",serif;overflow-wrap:anywhere;color-scheme:light}
+.exam-sheet h2{text-align:center;font-size:24px;line-height:1.35;margin:0 0 9px}
+.exam-info,.exam-name{text-align:center;font-size:15px}
+.exam-info{border-bottom:1px solid #333;padding-bottom:10px;margin-bottom:14px}
+.exam-sheet h3{font-size:18px;margin:24px 0 8px}
+.exam-question{margin:14px 0;break-inside:avoid}
+.exam-stem{display:flex;align-items:baseline;gap:3px}
+.exam-stem small{margin-left:auto;white-space:nowrap}
+.exam-sheet .rich{font:inherit;color:inherit;min-width:0;white-space:pre-wrap}
+.exam-sheet label{display:flex;gap:8px;align-items:baseline;padding:2px 0 2px 1.5em}
+.exam-sheet input[type=radio],.exam-sheet input[type=checkbox]{width:17px;height:17px;accent-color:#1475d8}
+.exam-sheet textarea,.exam-note{width:100%;font:15px/1.6 system-ui;background:white;color:#111;border:1px solid #ddd;border-radius:6px;padding:10px;margin-top:10px}
+.exam-note{border:none;border-bottom:1px solid #ddd}
+.exam-sheet img{max-width:100%;max-height:72mm;object-fit:contain}
+.exam-sheet figure{text-align:center;margin:8px 0}
+.exam-solution{padding:4px 0 0 1.55em}
+.exam-solution>.rich:first-child{font-weight:bold}
+.exam-feedback{font:14px/1.5 system-ui;color:#126abc;margin-top:8px}
+.exam-feedback p{width:100%;white-space:pre-wrap;color:#333}
+.exam-feedback button{background:white;color:#126abc;border-color:#ddd}
+@media(max-width:700px){.exam-sheet{padding:18px 10px;font-size:15px}.exam-sheet h2{font-size:20px}.exam-actions button{font-size:13px;padding:6px 9px}.exam-tools{position:static}.bottom-nav:has(button:nth-child(6)) button span{font-size:10px;white-space:nowrap;letter-spacing:-.5px}}
+@media print{
+ @page{size:A4;margin:18mm}
+ body:has(.exam-sheet) :is(.rail,.topbar,.bottom-nav,.course-header,.exam-actions,.exam-feedback,.exam-note,.form-error,.toast,.update-notice){display:none!important}
+ body:has(.exam-sheet),body:has(.exam-sheet) :is(#root,.shell,.workspace,.page,.exam-wrap,.exam-sheet){margin:0!important;padding:0!important;border:0!important;display:block!important;width:auto!important;height:auto!important;min-height:0!important;max-width:none!important;overflow:visible!important;background:#fff!important}
+ .exam-sheet{font-size:11.5pt;line-height:1.6}
+ .exam-sheet h3{break-after:avoid}
+ .exam-sheet .formula-block{overflow:visible}
+}
+
+.exam-stem b{white-space:nowrap}
+.exam-stem .rich{flex:1}
+.exam-sheet .exam-note{padding:7px 0}
+@media print{.exam-sheet h2{font-size:17pt}.exam-sheet .exam-stem small{font-size:10pt}.exam-sheet .exam-question{margin:10px 0}.exam-sheet .exam-question h3{margin-top:16px}}

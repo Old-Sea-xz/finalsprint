@@ -173,6 +173,25 @@ def build(assets):
     for card, prompt in zip(course['concept_cards'],prompts,strict=True):
         card['prompt']=prompt
         card['recall']=[card['definition']]
+    paper = [
+        quiz("mock-a1","ready","mcq_single","单处理机系统中，甲正在运行，乙的磁盘读操作刚完成。乙已具备运行条件，但调度器尚未切换。此时乙处于哪种状态？","B","I/O 已完成，阻塞条件解除。乙尚未获得处理机，处于就绪态。选对得 3 分。",
+             ["运行态","就绪态","阻塞态","终止态"]),
+        quiz("mock-a2","metrics","mcq_single","某进程在首次获得 CPU 后又经历了一段 I/O 等待。若只缩短这段等待，其他各阶段耗时不变，哪项指标一定不变？","C","首次响应时间在首次获得 CPU 时已确定。等待缩短会使完成时刻提前，周转时间及带权周转时间也会减小。选对得 3 分。",
+             ["完成时刻","周转时间","首次响应时间","带权周转时间"]),
+        quiz("mock-a3","starve","short_answer","有人认为，非抢占短作业优先调度只要让 CPU 持续忙碌，就能保证每个就绪作业最终运行。判断该说法，并构造一个反例。",
+             "不成立。CPU 持续忙碌只能说明有作业在执行，不能保证每个作业都获得处理机。",
+             "判断并区分系统忙碌与个体等待（2 分）。忽略切换开销，设需 10 ms 的长作业在时刻 0 已就绪。从时刻 0 开始，每隔 1 ms 到达一个只需 1 ms 的短作业，同刻到达参与调度（2 分）。每次分派都优先选择短作业，长作业无限期等待，发生饥饿（2 分）。"),
+        quiz("mock-a4","dispatch","calculation","单处理机采用非抢占短作业优先调度，忽略切换开销，无 I/O。同一时刻到达的作业参与当次调度。甲、乙、丙分别在 0、1、3 ms 到达，服务时间分别为 4、6、2 ms。丁在整数时刻 t（t > 4，单位为 ms）到达，需运行 1 ms。若乙在 6 ms 开始运行，求 t 的最小值，列出此时的执行时间轴并求平均周转时间。",
+             "t 的最小值为 7 ms，平均周转时间为 6 ms。",
+             "甲先运行 0～4，丙比乙短，运行 4～6（2 分）。若 t ≤ 6，丁将优先于乙运行，故最小整数 t 为 7（2 分）。乙在 6～12 运行，丁不能抢占，在 12～13 运行（2 分）。甲、乙、丙、丁的周转时间依次为 4、11、3、6 ms（1 分）。平均值为 (4 + 11 + 3 + 6) / 4 = 6 ms（1 分）。",template="template-sjf")]
+    rows=[]
+    for i,(item,section,score,change) in enumerate(zip(paper,["一、单项选择题"]*2+["二、简答题","三、计算题"],[3,3,6,8],
+        ["在 I/O 完成与分派之间判断进程状态","通过缩短等待辨认不变指标","用反例区分系统利用率与个体公平","根据已知开始时间反推最早到达界限"]),1):
+        item['source_ref']=f"模拟卷 A · 第 {i} 题"
+        rows.append(dict(quiz_id=item["id"],section=section,points=score,variation=change))
+    course["quiz_items"].extend(paper)
+    course["mock_papers"]=[dict(id="demo-a",title="操作系统 · 进程调度模拟卷 A",minutes=20,total=20,
+        basis="原创进程调度示例章节，就绪队列、响应时间、饥饿与非抢占调度。无学校样卷，题型与分值仅作演示。",questions=rows)]
     return course
 
 
@@ -182,5 +201,5 @@ if __name__=="__main__":
         draw_figures(assets)
         output=ROOT/"public"/"demo.frev"
         output.parent.mkdir(exist_ok=True)
-        pack_course(build(assets),assets,output,teaching=False,generator="finalsprint-demo-v1",course_id="finalsprint-demo",title="操作系统 · 进程调度",created_at="2026-12-02T00:00:00Z")
+        pack_course(build(assets),assets,output,teaching=False,generator="finalsprint-demo-v1",version="1.1.0",course_id="finalsprint-demo",title="操作系统 · 进程调度",created_at="2026-12-02T00:00:00Z")
         print(f"已生成 {output.name}，{output.stat().st_size:,} 字节。")

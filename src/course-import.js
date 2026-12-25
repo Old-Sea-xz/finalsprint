@@ -1,3 +1,4 @@
+import {examIds} from './exam'
 import {orderedCards,selfTest} from './sprint.js'
 import Ajv from 'ajv'
 import {FlateErrorCode, unzipSync} from 'fflate'
@@ -120,6 +121,7 @@ async function decodeCourse(file) {
   const course = readJSON(files['course.json'], 'course.json')
   check(courseRules, course, 'course.json')
   inspectLinks(course, name => names.has(name))
+  examIds(course)
   const sections = new Set()
   for(const section of manifest.player?.sections || []) {
     if(sections.has(section.id) || (section.node_id && !course.outline_nodes.some(n=>n.id===section.node_id))) fail('课程模块编号冲突或专题不存在')

@@ -37,6 +37,17 @@ def snapshot(course, player, identity, assets, review, answers, chunks):
         for item in course[group]:
             targets.append(group+"/"+item["id"])
             targets.extend("自测/"+key for key in item.get("check_ids",{}).values())
+    for i,paper in enumerate(course.get("mock_papers",[]),1):
+        for label in ("试卷","参考答案及评分标准"):
+            pdf = root/"papers"/f"{i:02d}-{label}.pdf"
+            if not pdf.is_file() or pdf.is_symlink() or not pdf.resolve().is_relative_to(root):
+                raise ValueError(f"未找到模拟卷审查文件 {pdf.name}")
+            import pdf_reader
+            with pdf_reader.PdfDocument(pdf) as doc:
+                if not len(doc) or not pdf_reader.valid_index(doc):
+                    raise ValueError("试卷或答案 PDF 损坏")
+                targets.extend(f"{pdf.name}/第{page+1}页" for page in range(len(doc)))
+        targets.extend(paper["id"]+"/"+x for x in ("命题依据与变式", "试卷排版", "答案与采分点", "电子交卷和错题本"))
     targets.extend("模块/"+s["id"] for s in (player or {}).get("sections",[]))
     targets.extend(sorted(assets))
     files = {p.relative_to(root).as_posix():digest(p) for p in root.rglob("*") if p.is_file() and not p.is_symlink()}

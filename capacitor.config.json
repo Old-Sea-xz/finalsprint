@@ -1,6 +1,6 @@
 {
   "appId": "cn.finalsprint.offline",
-  "appName": "期末冲刺",
+  "appName": "期末速通",
   "webDir": "dist",
   "android": {"adjustMarginsForEdgeToEdge": "auto"},
   "server": {"androidScheme": "https"}

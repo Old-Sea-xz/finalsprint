@@ -258,7 +258,7 @@ class SyncWindow:Form{
  }
  public SyncWindow(string root){
   folder=root;
-  Text="FinalSprint · 进度同步";Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);WindowState=FormWindowState.Minimized;Font=new Font("Microsoft YaHei UI",10);
+  Text="期末速通 · 进度同步";Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath);WindowState=FormWindowState.Minimized;Font=new Font("Microsoft YaHei UI",10);
   ClientSize=new Size(440,395);BackColor=Color.White;AutoScaleMode=AutoScaleMode.Dpi;
   var flow=new FlowLayoutPanel{Dock=DockStyle.Fill,Padding=new Padding(18),AutoScroll=true};
   Controls.Add(flow);

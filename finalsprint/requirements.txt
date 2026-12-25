@@ -9,3 +9,6 @@ Pillow>=10,<13
 json5>=0.9,<1
 python-pptx>=1,<2
 python-docx>=1.2,<2
+
+# Browser print to PDF (Microsoft Playwright, Apache-2.0)
+playwright>=1.51,<2

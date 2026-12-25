@@ -1,3 +1,6 @@
+import {regular} from './exam'
+import Exams from './Exams'
+import {FileText} from 'lucide-react'
 import brandIcon from './brand.png?inline'
 import {SendCourse,ReceiveCourse} from './CourseShare'
 import {isAndroid} from './native'
@@ -19,12 +22,13 @@ const builtIn = import.meta.env.VITE_BUNDLED_COURSE
 const sections = [
   {key:'study',name:'考纲学习',icon:BookOpen},
   {key:'practice',name:'双轨刷题',icon:ListChecks},
+  {key:'exam',name:'模拟考试',icon:FileText},
   {key:'pool',name:'错题本',icon:Bookmark},
   {key:'flash',name:'闪卡',icon:Layers3},
   {key:'peak',name:'考前30min',icon:Zap},
 ]
 function Brand(){
-  return <div className="brand"><img className="brand-mark" src={brandIcon} alt=""/><span>FinalSprint</span></div>
+  return <div className="brand"><img className="brand-mark" src={brandIcon} alt=""/><span>期末速通</span></div>
 }
 function App(){
   const [deleting,setDeleting]=useState(null)
@@ -49,9 +53,9 @@ function App(){
     setCard(savedCard || "")
     setBundle(data);setProgress(record);setNodeId(data.course.outline_nodes.some(n=>n.id===node)?node:data.course.outline_nodes[0].id)
     const last=typeof quiz==='string'?quiz:quiz?.id
-    setQuizId(data.course.quiz_items.some(q=>q.id===last)?last:'')
+    setQuizId(regular(data.course).quiz_items.some(q=>q.id===last)?last:'')
     setQuizFilter(quiz?.filter||'all')
-    setTopic(data.course.quiz_items.some(q=>q.node_id===quiz?.topic)?quiz.topic:'')
+    setTopic(regular(data.course).quiz_items.some(q=>q.node_id===quiz?.topic)?quiz.topic:'')
     setPanel('');setView('study');setError('')
     await setSetting('current-course',next)
   },[])
@@ -151,7 +155,8 @@ function App(){
   },[])
   const features=useMemo(()=>course?courseFeatures(course,manifest):{},[course,manifest])
   const poolCount=useMemo(()=>progress&&course?sprintPlan(course,progress).pool.length:0,[progress,course])
-  const visible=sections.filter(({key})=>key==='study'||(key==='practice'&&course?.quiz_items.length)||
+  const ordinary=useMemo(()=>regular(course),[course])
+  const visible=sections.filter(({key})=>key==='study'||(key==='exam'&&course?.mock_papers?.length)||(key==='practice'&&ordinary?.quiz_items.length)||
     (key==='pool'&&features.favorites)||(key==='flash'&&features.flashcards)||
     key==='peak')
     .map(s=>s.key==='practice'&&!features.compute?{...s,name:'刷题'}:s)
@@ -196,13 +201,14 @@ function App(){
       <main className="page">
         {(!bundle||!progress)?<div className="startup"><BookOpen size={28}/><h2>{error?'课程暂时无法打开':ready&&!busy?'课程库为空':'正在打开课程'}</h2>{ready&&!busy&&!error&&<button className="primary" onClick={opening}>导入课程包</button>}{error&&<><p>{error}</p><button onClick={start}><RotateCw size={16}/> 重新打开</button></>}</div>:<>
           <div className="course-header"><div><div className="course-kicker"><span className="kicker-line"/>{id==='finalsprint-demo'?'内置示例课程':id===builtIn?'内置课程':'本地课程'}</div>
-          <h1>{view==='study'?manifest.title:section.name}</h1><div className="course-meta">{view==='study'?<><span><Layers3 size={14}/> {course.outline_nodes.length} 个专题</span>{features.compute&&course.derivation_chains.length>0&&<><i/><span>{course.derivation_chains.length} 个计算模板</span></>}<i/><span>{course.quiz_items.length} 道练习</span></>:<span><BookOpen size={14}/> {manifest.title}</span>}</div></div>
-          {view==='study'&&course.quiz_items.length>0&&<button className="primary hero-cta" onClick={()=>go('practice')}>{quizId?'继续刷题':'开始刷题'}<ArrowRight size={16}/></button>}
+          <h1>{view==='study'?manifest.title:section?.name}</h1><div className="course-meta">{view==='study'?<><span><Layers3 size={14}/> {course.outline_nodes.length} 个专题</span>{features.compute&&course.derivation_chains.length>0&&<><i/><span>{course.derivation_chains.length} 个计算模板</span></>}<i/><span>{ordinary.quiz_items.length} 道练习{course.mock_papers?.length?' · '+course.mock_papers.length+' 套模拟卷':''}</span></>:<span><BookOpen size={14}/> {manifest.title}</span>}</div></div>
+          {view==='study'&&ordinary.quiz_items.length>0&&<button className="primary hero-cta" onClick={()=>go('practice')}>{quizId?'继续刷题':'开始刷题'}<ArrowRight size={16}/></button>}
           </div>
           {error&&!panel&&<div className="form-error" role="alert">{error}<button onClick={()=>setError('')} aria-label="关闭提示"><X size={14}/></button></div>}
-          {view==='study'&&<Study initialCard={card} key={id} {...props} nodeId={nodeId} setNodeId={selectNode} startTopic={q=>{onPosition(q.id,'all',q.node_id);go('practice')}}/>}
+          {view==='study'&&<Study initialCard={card} key={id} {...props} course={ordinary} nodeId={nodeId} setNodeId={selectNode} startTopic={q=>{onPosition(q.id,'all',q.node_id);go('practice')}}/>}
           {view==='flash'&&<Flashcards key={id} {...props}/>}
-          {view==='practice'&&<Practice key={id} {...props}/>}
+          {view==='practice'&&<Practice key={id} {...props} course={ordinary}/>}
+          {view==='exam'&&<Exams key={id} {...props} update={update} notify={notify}/>}
           {view==='pool'&&<Pool key={id} {...props} onPeak={()=>go('peak')}/>}
         </>}
       </main>{nav(true)}

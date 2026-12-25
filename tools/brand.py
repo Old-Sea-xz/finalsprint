@@ -1,4 +1,4 @@
-"""Draw the FinalSprint book and lightning mark from geometric primitives."""
+"""Draw the FinalSprint rising score mark from geometric primitives."""
 from pathlib import Path
 from PIL import Image, ImageDraw
 
@@ -14,19 +14,30 @@ def mark(style):
         pen.rounded_rectangle((14,14,N-15,N-15),345,'white','#e2ebf8',10)
     elif style == 'web':
         pen.rectangle((0,0,N,N),'white')
-    scale = {'adaptive':.69,'round':.92,'web':.91}.get(style,1)
+    scale = {'adaptive':.74,'round':.92,'web':.91}.get(style,1)
     def xy(x,y):
         return round(N*(.5+scale*(x-50)/100)),round(N*(.5+scale*(y-50)/100))
     def shape(color, points):
         pen.polygon([xy(*p) for p in points],color)
-    def curve(a,b,c):
-        return [tuple((1-t/32)**2*x+2*t/32*(1-t/32)*y+(t/32)**2*z for x,y,z in zip(a,b,c)) for t in range(33)]
-    for side,col in [(1,'#104BCF'),(-1,'#1575F5')]:
-        def page(points,color):
-            shape(color,[(50+side*(x-50),y) for x,y in points])
-        page([(50,40),(84,32),*curve((84,32),(88,31),(88,35)),(88,71),*curve((88,71),(88,75),(84,75)),*curve((84,75),(64,74),(50,82))],col)
-        page([(50,32),*curve((50,32),(62,22),(78,21)),*curve((78,21),(81,21),(81,25)),(81,65),*curve((81,65),(81,67),(78,67)),*curve((78,67),(63,68),(50,78))], '#176BFF' if side==1 else '#41B3FF')
-    shape('white',[(60,24),(39,53),(50,53),(42,76),(65,45),(54,45),(63,24)])
+    # Clip the lattice to the launcher silhouette.
+    alpha=canvas.getchannel('A')
+    for j in range(-100,201,18):
+        for dx in [-1,1]:
+            pen.line([xy(j,0),xy(j+100*dx,100)],(232,242,253,255),width=7)
+    if style!='adaptive':
+        canvas.putalpha(alpha)
+    # One continuous upward trace with a compact arrowhead.
+    pts = [(19,69),(39,47),(53,58),(75,33)]
+    width=10
+    for i,(a,b) in enumerate(zip(pts,pts[1:])):
+        for step in range(81):
+            t=step/80
+            x,y=[v+(u-v)*t for v,u in zip(a,b)]
+            k=(step/80+i)/3
+            color=tuple(round(lo+(hi-lo)*k) for lo,hi in zip((80,202,255),(30,100,244)))
+            r=width/2
+            pen.ellipse([xy(x-r,y-r),xy(x+r,y+r)],color)
+    shape('#2066f5',[(58,26),(84,24),(82,50)])
     return canvas
 
 def size(im,n):

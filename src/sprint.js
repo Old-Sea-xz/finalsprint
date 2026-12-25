@@ -55,7 +55,7 @@ export function courseFeatures(course,manifest) {
   const canRemember=course.quiz_items.some(q=>q.track==='memory')||cards.some(c=>c.track==='memory'&&c.lesson?.goals?.length)
   const compute=canCompute && enabled('compute',true)
   const canFavorite=canFlash||!!course.quiz_items.length || cards.some(c=>c.lesson?.goals?.length)
-  const favorites=canFavorite && enabled('favorites',true)
+  const favorites=canFavorite && (!!course.mock_papers?.length || enabled('favorites',true))
   return {canFlash,canFavorite,canCompute,canRemember,compute,favorites,flashcards:canFlash && enabled('flashcards',false)}
 }
 
