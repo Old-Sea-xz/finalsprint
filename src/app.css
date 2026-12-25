@@ -24,9 +24,9 @@ summary{cursor:pointer;line-height:1.6}
 .rail{position:sticky;top:0;align-self:start;height:100dvh;padding:34px 17px 18px;display:flex;flex-direction:column;border-right:1px solid var(--line);background:var(--surface);z-index:4}
 .brand{display:flex;align-items:center;gap:10px;font-weight:780;font-size:24px;letter-spacing:-1.5px;line-height:1}
 .rail>.brand{padding-left:10px}
-.brand-mark{width:33px;height:34px;display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;position:relative;background:#1d1d1f;border-radius:8px;padding-left:8px}
-.brand-mark i{display:block;width:17px;height:3px;background:#ffffff;transform:skewX(-24deg)}
-.brand-mark i:nth-child(2){width:13px}.brand-mark i:nth-child(3){width:8px;background:#86bfff}
+
+
+
 .course-switch{margin:38px 0 35px;display:grid;grid-template-columns:32px minmax(0,1fr) 15px;gap:10px;padding:12px 9px;text-align:left;background:var(--canvas);min-height:61px;width:100%}
 .course-switch b,.course-switch small,.library-row b,.library-row small{display:block}
 .course-switch b{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}
@@ -72,7 +72,7 @@ button.primary,.primary{color:var(--surface);background:var(--ink);border-color:
 @media(min-width:1600px){.rail{padding-left:22px;padding-right:22px}.shell{grid-template-columns:248px minmax(0,1fr)}}
 @media(max-width:1000px) and (min-width:761px){.shell{grid-template-columns:192px minmax(0,1fr)}.rail{padding-left:11px;padding-right:11px}.topbar,.page{padding-left:24px;padding-right:24px}}
 @media(max-width:760px){
-  .shell{display:block}.rail,.breadcrumb{display:none}.mobile-brand{display:block}.mobile-brand .brand{font-size:19px}.mobile-brand .brand-mark{width:27px;height:28px;padding-left:6px;gap:2px}.brand-mark i{height:3px}
+  .shell{display:block}.rail,.breadcrumb{display:none}.mobile-brand{display:block}.mobile-brand .brand{font-size:19px}
   .topbar{height:55px;padding:0 17px}.top-actions{gap:12px}.top-import{min-height:36px}.page{padding:23px 16px 100px}.course-header{align-items:center;margin-bottom:19px;padding-bottom:19px;gap:8px}.course-header h1{font-size:clamp(23px,5.7vw,34px);letter-spacing:-.06em}.course-meta{font-size:10.5px;gap:7px}.hero-cta{min-height:36px;padding:7px 9px;gap:4px;font-size:12px}.course-kicker{font-size:10px}
   .bottom-nav{position:fixed;z-index:5;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--surface);border-top:1px solid var(--line);padding:4px 5px max(5px,env(safe-area-inset-bottom))}
   .bottom-nav button{flex-direction:column;gap:3px;padding:6px 0;border:0;min-height:47px;background:transparent;font-size:11px;color:var(--muted)}.bottom-nav button[aria-current=page]{color:var(--ink);background:var(--soft);font-weight:650}.bottom-nav .peak-link{color:var(--accent)}
@@ -90,9 +90,11 @@ button.primary,.primary{color:var(--surface);background:var(--ink);border-color:
   .top-import{width:35px;padding:6px}.top-import span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .course-header{flex-wrap:wrap}.hero-cta{margin-top:4px}
 }
-@media(prefers-color-scheme:dark){:root{--ink:#f5f5f7;--muted:#b6b6bd;--faint:#97979d;--line:#383839;--canvas:#161617;--surface:#1f1f21;--soft:#2b2b2e;--accent:#78baff;--tint:#1f324a}.brand-mark{border:1px solid var(--line)}}
+@media(prefers-color-scheme:dark){:root{--ink:#f5f5f7;--muted:#b6b6bd;--faint:#97979d;--line:#383839;--canvas:#161617;--surface:#1f1f21;--soft:#2b2b2e;--accent:#78baff;--tint:#1f324a}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}}
 
 .course-entry,.delete-actions{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .course-entry .library-row{min-width:0;flex:1;overflow-wrap:anywhere}
 .remove-course{color:#c33530;background:transparent;border:0;font-size:14px;padding:10px;flex:none}
+
+.brand-mark{width:34px;height:34px;border-radius:9px}.mobile-brand .brand-mark{width:29px;height:29px}

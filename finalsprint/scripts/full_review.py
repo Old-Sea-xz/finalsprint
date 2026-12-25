@@ -1,0 +1,104 @@
+"""Track independent, consecutive course audits. Only humans or models supply evidence."""
+from pathlib import Path
+import hashlib
+import json
+
+CHECKS = ("范围与遗漏", "知识准确性与承接", "必背闪卡和自测", "题目答案与计算格式",
+          "来源和高频依据", "图表公式", "逐课模块和交互", "导入与版本兼容")
+
+
+def digest(path):
+    h = hashlib.sha256()
+    with Path(path).open('rb') as stream:
+        for block in iter(lambda: stream.read(1048576), b''):
+            h.update(block)
+    return h.hexdigest()
+
+
+def snapshot(course, player, identity, assets, review, answers, chunks):
+    if not chunks:
+        raise ValueError("须提供 --chunks 指向本课分片目录")
+    root = Path(chunks).resolve()
+    index = json.loads((root/'index.json').read_text('utf-8-sig'))
+    if not isinstance(index, list) or not all(isinstance(row,dict) and isinstance(row.get("parts"),list) and isinstance(row.get("source"),str) for row in index) or not any(row["parts"] for row in index):
+        raise ValueError("缺少资料分片")
+    sources = json.loads((root/"sources.json").read_text("utf-8-sig"))
+    if (not isinstance(sources,dict) or set(sources) != {row["source"] for row in index}
+            or any(not isinstance(h,str) or len(h)!=64 or set(h)-set("0123456789abcdef") for h in sources.values())):
+        raise ValueError("原件指纹清单不全，请重新分片")
+    targets = ["全课/"+x for x in CHECKS]
+    for row in index:
+        targets.append("资料/"+row['source'])
+        for name in row["parts"]:
+            if Path(name).name != name or not (root/name).is_file():
+                raise ValueError("分片缺失或路径无效")
+            targets.append("分片/"+name)
+    for group in ("outline_nodes","concept_cards","contrast_matrices","derivation_chains","quiz_items"):
+        for item in course[group]:
+            targets.append(group+"/"+item["id"])
+            targets.extend("自测/"+key for key in item.get("check_ids",{}).values())
+    targets.extend("模块/"+s["id"] for s in (player or {}).get("sections",[]))
+    targets.extend(sorted(assets))
+    files = {p.relative_to(root).as_posix():digest(p) for p in root.rglob("*") if p.is_file() and not p.is_symlink()}
+    data = [course,player,identity,assets,digest(review),digest(answers) if answers else None,files]
+    fingerprint = hashlib.sha256(json.dumps(data,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+    return fingerprint, set(targets)
+
+
+def meaningful(s):
+    return isinstance(s,str) and len(s.strip()) >= 6 and s.strip() not in {"未发现任何问题","没有发现任何错误"}
+
+
+def audit(path, state, append=False):
+    if not path:
+        raise ValueError("缺少全课程复审 --course-review")
+    file = Path(path)
+    fingerprint, targets = state
+    if file.exists() and file.is_symlink():
+        raise ValueError("复审记录不能使用链接")
+    history = json.loads(file.read_text('utf-8-sig')) if file.exists() else {"author":"","rounds":[]}
+    if not isinstance(history,dict) or not isinstance(history.get("rounds"),list):
+        raise ValueError("全课复审记录格式错误")
+    rounds = history["rounds"]
+    if not rounds and append:
+        rounds.append(blank(fingerprint,targets))
+    else:
+        author = history.get("author")
+        if not isinstance(author,str) or not author.strip():
+            raise ValueError("缺少编写会话 ID")
+        seen = {author.strip().casefold()}
+        clean = 0
+        previous = None
+        for number, row in enumerate(rounds,1):
+            if not isinstance(row,dict):
+                raise ValueError("复审轮次格式错误")
+            reviewer = row.get("reviewer")
+            if not isinstance(reviewer,str) or not reviewer.strip() or reviewer.strip().casefold() in seen:
+                raise ValueError(f"第 {number} 轮须独立新会话")
+            seen.add(reviewer.strip().casefold())
+            checks, issues = row.get("checks"),row.get("issues")
+            if (not isinstance(checks,dict) or not checks or not all(meaningful(s) for s in checks.values())
+                    or len({s.strip() for s in checks.values()}) != len(checks)
+                    or not isinstance(issues,list) or not all(meaningful(s) for s in issues)):
+                raise ValueError(f"第 {number} 轮逐项填写具体证据和问题，不能批量复制")
+            if row.get("fingerprint") != fingerprint:
+                clean, previous = 0, None
+                continue
+            if set(checks) != targets:
+                raise ValueError(f"第 {number} 轮审查覆盖不完整")
+            if issues:
+                raise ValueError(f"第 {number} 轮发现问题，须先修订课程或依据再重审")
+            if previous and any(s.strip()==previous[k].strip() for k,s in checks.items()):
+                raise ValueError("两轮需分别记录独立核查证据")
+            previous = checks
+            clean += 1
+        if not append:
+            if clean < 2:
+                raise ValueError("当前版本须连续两轮独立全量复审均无问题")
+            return
+        rounds.append(blank(fingerprint,targets))
+    file.write_text(json.dumps(history,ensure_ascii=False,indent=2),encoding="utf8")
+
+
+def blank(fingerprint,targets):
+    return dict(fingerprint=fingerprint,reviewer="",checks={k:"" for k in sorted(targets)},issues=[])

@@ -405,7 +405,11 @@ def check_player(manifest, course):
 
 
 def pack_course(course, assets_dir, output, *, course_id, title, version="1.0.0", created_at=None,
-                generator="finalsprint-skill-v1", teaching=False, review=None, player=None, answer_review=None):
+                generator="finalsprint-skill-v1", teaching=True, review=None, player=None, answer_review=None,
+                course_review=None, chunks=None, next_review=False):
+    if not teaching and not (generator == "finalsprint-legacy-v1" or
+                             (generator == "finalsprint-demo-v1" and course_id == "finalsprint-demo")):
+        raise ValueError("新编课程不可关闭全量复审")
     assets = list_assets(assets_dir)
     course = normalized(course)
     check_course(course, assets, teaching)
@@ -418,7 +422,9 @@ def pack_course(course, assets_dir, output, *, course_id, title, version="1.0.0"
             raise CourseError((), "新编课程须提供独立审读清单 --review")
         audit(course, Path(review))
         from check_answers import audit_answers
-        audit_answers(course,{name:hashlib.sha256(path.read_bytes()).hexdigest() for name,path in assets.items()},answer_review)
+        import full_review
+        hashes = {name:full_review.digest(path) for name,path in assets.items()}
+        audit_answers(course,hashes,answer_review)
     payload = json_bytes(course)
     counts, ratio = metrics(course)
     manifest = dict(schema_version=1, course_id=course_id, title=title, version=version,
@@ -431,6 +437,13 @@ def pack_course(course, assets_dir, output, *, course_id, title, version="1.0.0"
         manifest["player"] = player
     schema_check(MANIFEST_RULES, manifest, "manifest.json")
     check_player(manifest, course)
+    if teaching:
+        if chunks and course_review and Path(course_review).resolve().is_relative_to(Path(chunks).resolve()):
+            raise ValueError("复审记录须保存在分片目录之外")
+        state = full_review.snapshot(course,player,[course_id,title,version],hashes,review,answer_review,chunks)
+        full_review.audit(course_review,state,next_review)
+        if next_review:
+            return None
     if len(payload) + sum(p.stat().st_size for p in assets.values()) > MAX_EXPANDED:
         raise ValueError("课程包展开超过 1 GiB，请按学期拆分")
     output = Path(output)
@@ -443,6 +456,8 @@ def pack_course(course, assets_dir, output, *, course_id, title, version="1.0.0"
             for name, path in sorted(assets.items()):
                 data = path.read_bytes()
                 image_signature(name, data)
+                if teaching and hashlib.sha256(data).hexdigest() != hashes[name]:
+                    raise ValueError("审核后素材已变化")
                 write_member(archive, name, data)
                 manifest["files"][name] = hashlib.sha256(data).hexdigest()
             write_member(archive, "manifest.json", json_bytes(manifest))
@@ -493,6 +508,9 @@ def main():
     parser.add_argument("--created-at", help="可选的 ISO 8601 创建时间")
     parser.add_argument("-o", "--output", type=Path)
     parser.add_argument("--player", type=Path, help="课程功能默认配置 JSON")
+    parser.add_argument("--chunks",type=Path,help="资料分片目录")
+    parser.add_argument("--course-review",type=Path,help="全课程复审记录")
+    parser.add_argument("--next-review",action="store_true",help="追加空白复审轮次，不打包")
     parser.add_argument("--answer-review",type=Path,help="计算题逐题依据和第二 LLM 验算清单")
     parser.add_argument("--review", type=Path, help="已独立审读通过的排序与教学清单")
     parser.add_argument("--teaching", action="store_true", help="新编课程必须验证教学结构和目标自测")
@@ -504,6 +522,8 @@ def main():
         else:
             if not (args.course and args.course_id and args.title and args.output):
                 parser.error("打包需要 course.json、--course-id、--title、-o")
+            if not args.teaching:
+                parser.error("新课打包必须使用 --teaching 并执行全课复审")
             source = args.course.read_text(encoding="utf-8-sig")
             auto_assets = args.course.parent / "assets"
             assets = args.assets or (auto_assets if auto_assets.is_dir() else None)
@@ -513,7 +533,10 @@ def main():
                 parser.error("player.json 必须为对象")
             manifest = pack_course(course, assets, args.output,
                                    course_id=args.course_id, title=args.title, version=args.version, created_at=args.created_at, teaching=args.teaching, review=args.review, answer_review=args.answer_review,
-                                   player=player)
+                                   player=player, course_review=args.course_review, chunks=args.chunks, next_review=args.next_review)
+            if args.next_review:
+                print("已追加一轮待独立复审记录，未打包")
+                return 0
         print(json.dumps({"course_id": manifest["course_id"], **manifest["counts"]}, ensure_ascii=False))
         return 0
     except (ValueError, OSError, BadZipFile, RuntimeError) as err:

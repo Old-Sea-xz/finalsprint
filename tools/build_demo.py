@@ -182,5 +182,5 @@ if __name__=="__main__":
         draw_figures(assets)
         output=ROOT/"public"/"demo.frev"
         output.parent.mkdir(exist_ok=True)
-        pack_course(build(assets),assets,output,course_id="finalsprint-demo",title="操作系统 · 进程调度",created_at="2026-12-02T00:00:00Z")
+        pack_course(build(assets),assets,output,teaching=False,generator="finalsprint-demo-v1",course_id="finalsprint-demo",title="操作系统 · 进程调度",created_at="2026-12-02T00:00:00Z")
         print(f"已生成 {output.name}，{output.stat().st_size:,} 字节。")

@@ -7,17 +7,20 @@ if (!(Test-Path -LiteralPath $exe -PathType Leaf)) {
 $folder = Split-Path -Parent $exe
 $link = Join-Path $Desktop '期末冲刺 FinalSprint.lnk'
 $shell = New-Object -ComObject WScript.Shell
+$icon = Join-Path $PSScriptRoot 'FinalSprint.ico'
+$location = if (Test-Path -LiteralPath $icon) { "$icon,0" } else { "$exe,0" }
 $shortcut = $shell.CreateShortcut($link)
 if (Test-Path -LiteralPath $link) {
     if ($shortcut.TargetPath -ne $exe -or $shortcut.Arguments -or $shortcut.WorkingDirectory -ne $folder) {
         throw "已有同名快捷方式，未覆盖。请先重命名旧快捷方式：$link"
     }
+    if ($shortcut.IconLocation -ne $location) { $shortcut.IconLocation = $location; $shortcut.Save() }
     Write-Output "快捷方式已存在：$link"
     return
 }
 $shortcut.TargetPath = $exe
 $shortcut.WorkingDirectory = $folder
-$shortcut.IconLocation = "$exe,0"
+$shortcut.IconLocation = $location
 $shortcut.Description = '期末冲刺 · 局域网同步与扫码传课'
 $shortcut.Save()
 Write-Output "已创建：$link"

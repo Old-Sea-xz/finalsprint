@@ -98,6 +98,9 @@ def inspect(root, out):
     if not files:
         raise ValueError(f"资料中找不到支持的文件：{root}")
     out.mkdir(parents=True, exist_ok=True)
+    from full_review import digest
+    inputs = {p.name if root.is_file() else p.relative_to(root).as_posix():digest(p) for p in files}
+    (out / "sources.json").write_text(json.dumps(inputs, ensure_ascii=False, indent=2), encoding="utf8")
     report = []
     excluded = {}
     for deck in files:

@@ -18,7 +18,7 @@ for(const f of files.filter(f=>/\.(woff2?|ttf)$/.test(f))){
 if(css.includes('url(./'))throw Error('External CSS asset')
 const inline='const offlineWorker=URL.createObjectURL(new Blob([Uint8Array.from(atob("'+await data(base+worker)+'"),x=>x.charCodeAt(0))],{type:"text/javascript"}));\n'+
  'window.finalSprintDemo="data:application/zip;base64,'+await data('dist/demo.frev')+'";\n'
-const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FinalSprint · 期末冲刺</title><style>'+css+'</style><body><div id="root"></div><script type="module">'+inline+js.replaceAll(/<\/script/gi,'<\\/script')+'</script></body></html>'
+const html='<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:image/png;base64,'+await data('dist/icon-192.png')+'"><title>FinalSprint · 期末冲刺</title><style>'+css+'</style><body><div id="root"></div><script type="module">'+inline+js.replaceAll(/<\/script/gi,'<\\/script')+'</script></body></html>'
 await mkdir('release',{recursive:true})
 await writeFile('release/FinalSprint.html',html)
 console.log('Offline HTML:',Buffer.byteLength(html))

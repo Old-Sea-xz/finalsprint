@@ -1,3 +1,4 @@
+import brandIcon from './brand.png?inline'
 import {SendCourse,ReceiveCourse} from './CourseShare'
 import {isAndroid} from './native'
 import React, {useCallback,useEffect,useMemo,useRef,useState} from 'react'
@@ -23,7 +24,7 @@ const sections = [
   {key:'peak',name:'考前30min',icon:Zap},
 ]
 function Brand(){
-  return <div className="brand"><span className="brand-mark" aria-hidden="true"><i/><i/><i/></span><span>FinalSprint</span></div>
+  return <div className="brand"><img className="brand-mark" src={brandIcon} alt=""/><span>FinalSprint</span></div>
 }
 function App(){
   const [deleting,setDeleting]=useState(null)

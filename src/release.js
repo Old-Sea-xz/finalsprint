@@ -1,5 +1,5 @@
 // 与 Android 的 versionCode 一致。发布时通过 Pages 的 release.json 提供下载地址。
-export const versionCode = 11
+export const versionCode = 12
 
 export function newerRelease(data, localVersion=versionCode) {
   if (!Number.isSafeInteger(data?.versionCode) || data.versionCode <= localVersion) return null

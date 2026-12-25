@@ -70,15 +70,17 @@ python scripts/order_lessons.py <工作目录>/outline.json -o <工作目录>/or
 
 在工作目录执行 python <Skill目录>/scripts/check_links.py course.json review.tsv --init。独立审查者按展示顺序逐行核查定义、机制、边界和换情境自测，逐行写出与前项的具体联系，首行写起点。区分并列、前提、应用、反例和跨专题转换，不把并列概念误写成必经步骤。逐项用讲解推导新场景答案，检查术语含义一致、前置条件完整，发现跳步先修正文。确认后在结论列填“通过”。执行 python <Skill目录>/scripts/check_links.py course.json review.tsv 验收。缺项、调序、内容改动必须复核，用新文件重建清单。未通过不得交付。脚本只核对清单与内容一致性，不能代替独立审读。
 
-## 4．按课配置并交付
+## 4．全课程循环复审与交付
+
+所有新编、增补和修订课程都先执行[全课程循环复审](references/full-review.md)。要求每次覆盖全课程和全部原始资料，任一问题都归零重审。最后连续两个独立新会话对同一版本全量复审均未发现问题，才允许正式封包。禁止以脚本检查替代模型审读，不得自动填写通过证据。
 
 用户提出专题总结、公式速查、时间线、考点对照等内容时，依照 [自定义内容模块](references/modules.md) 组合 sections，验收实际导入后的位置与内容。
 
 根据审查后的逐课设计表把开关和可选 sections 数组写入 player.json，开关取布尔值。用 --player <工作目录>/player.json 写入 manifest.player。compute 受真实计算题或模板约束，favorites 开启必背和题目收藏，flashcards 按需启用知识闪卡。无对应内容时隐藏入口，不删题。备注独立于收藏。课程只声明播放器已有的功能，严禁打包脚本。没有配置的旧包按内容推断，未识别的新开关忽略。课程管理只提供导入、切换、更新和删除。功能由编译时的逐课设计和有效内容共同确定，导入后直接展示，不设置本课功能开关。旧设备的个人显示偏好不得覆盖新版课程设计。改内容和已有功能只更新课程版本并重新打包，保持 ID 不变，不构建 APK。
 
 ```text
-python scripts/validate_and_pack.py --teaching --answer-review <工作目录>/answers.json --player <工作目录>/player.json --review <工作目录>/review.tsv <工作目录>/course.json --assets <工作目录>/assets --course-id <稳定课程ID> --version <本次版本号> --title <课程名> -o <输出目录>/<课程ID>.frev
+python scripts/validate_and_pack.py --teaching --chunks <工作目录>/chunks --course-review <工作目录>/full.json --answer-review <工作目录>/answers.json --player <工作目录>/player.json --review <工作目录>/review.tsv <工作目录>/course.json --assets <工作目录>/assets --course-id <稳定课程ID> --version <本次版本号> --title <课程名> -o <输出目录>/<课程ID>.frev
 python scripts/validate_and_pack.py --teaching --check <输出目录>/<课程ID>.frev
 ```
 
-只有不含计算任务时可以省略 --answer-review。新编课程两步均必须带 --teaching，打包时还须提供对应的 --review 清单。另按准则复核全部能力单元，记录未覆盖项，结构通过不等于教学通过。旧包只读检查、无损迁移可沿用基础协议。没有图片时可省略 `--assets`。根据校验器给出的路径和行号修正对应分片及汇总 JSON，重跑直到两条命令都成功。交付课程包路径、实际覆盖范围和未能核实的内容及其影响。源资料和工作草稿保留在本机。
+只有不含计算任务时可以省略 --answer-review。新编课程两步均必须带 --teaching，打包时还须提供对应的 --review 清单。另按准则复核全部能力单元，记录未覆盖项，结构通过不等于教学通过。旧包只读检查、无损迁移可沿用基础协议。没有图片时可省略 `--assets`。根据校验器给出的路径和行号修正对应分片及汇总 JSON，重新执行受影响的专项校验和两轮全课复审，再运行两条命令直到成功。交付课程包路径、实际覆盖范围和未能核实的内容及其影响。源资料和工作草稿保留在本机。

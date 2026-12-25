@@ -278,7 +278,7 @@ def migrate(database, snapshot, output, old_root=None, course_id=None, exam_scop
         course["legacy"]["restored_goal_ids"] = recovered
         output.parent.mkdir(parents=True, exist_ok=True)
         created_at = datetime.fromtimestamp(database.stat().st_mtime, timezone.utc).isoformat(timespec="seconds")
-        pack_course(course, assets, output, course_id=course_id, title=title, generator="finalsprint-legacy-v1", created_at=created_at)
+        pack_course(course, assets, output, course_id=course_id, title=title, teaching=False, generator="finalsprint-legacy-v1", created_at=created_at)
         print(f"{output}：{len(node_rows)} 个节点，{len(quiz)} 道练习，其中 {len(recovered)} 项自测来自历史版本。")
 
 

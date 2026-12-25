@@ -72,7 +72,7 @@ try {
     Confirm-Result '校验 APK 签名'
     $releaseDir = Join-Path $projectRoot 'release'
     if (-not (Test-Path -LiteralPath $releaseDir)) { New-Item -ItemType Directory -Path $releaseDir | Out-Null }
-    $name = if ($Vehicle) { 'FinalSprint-Vehicle-1.5.4.apk' } else { 'FinalSprint-1.5.4.apk' }
+    $name = if ($Vehicle) { 'FinalSprint-Vehicle-1.5.5.apk' } else { 'FinalSprint-1.5.5.apk' }
     $output = Join-Path $releaseDir $name
     Copy-Item -LiteralPath $apk -Destination $output
     Write-Output $output

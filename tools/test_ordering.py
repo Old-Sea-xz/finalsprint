@@ -1,3 +1,4 @@
+import json
 import copy
 import csv
 import sys
@@ -68,9 +69,46 @@ class Ordering(unittest.TestCase):
             with sheet.open('w',encoding='utf8',newline='') as f:
                 csv.writer(f,delimiter='\t').writerows([HEADER]+[r+[r[1]+'联系','通过'] for r in rows(self.c)])
             audit(self.c,sheet)
+            for flags in [{},{"teaching":False}]:
+                with self.assertRaises(ValueError):
+                    pack_course(self.c,None,out,course_id='demo',title='历史示例',review=sheet,**flags)
             with self.assertRaises(ValueError):
                 pack_course(self.c,None,out,course_id='demo',title='历史示例',teaching=True)
-            pack_course(self.c,None,out,course_id='demo',title='历史示例',teaching=True,review=sheet)
+            chunks=Path(tmp)/"chunks"
+            chunks.mkdir()
+            (chunks/"index.json").write_text('[{"source":"doc","parts":["1.json"]}]')
+            (chunks/"sources.json").write_text(json.dumps({"doc":"1"*64}))
+            (chunks/"1.json").write_text('{}')
+            log=Path(tmp)/"full.json"
+            def pack(**kw):
+                return pack_course(self.c,None,out,course_id='demo',title='历史示例',teaching=True,
+                                   review=sheet,chunks=chunks,course_review=log,**kw)
+            def round_(session,issues):
+                pack(next_review=True)
+                data=json.loads(log.read_text("utf8"))
+                data["author"]="writer"
+                row=data["rounds"][-1]
+                row.update(reviewer=session,issues=issues)
+                row["checks"]={k:session+" checked "+k for k in row["checks"]}
+                log.write_text(json.dumps(data))
+            round_("a",["讲义第2页缺少完整定义"])
+            with self.assertRaises(ValueError): pack()
+            (chunks/"1.json").write_text('{"revision":1}')
+            round_("b",[])
+            with self.assertRaises(ValueError): pack()
+            round_("c",[])
+            self.assertFalse(out.exists())
+            pack()
+            with self.assertRaises(ValueError): pack(version='2.0.0')
+            with self.assertRaises(ValueError): pack(player={"favorites":True})
+            data=json.loads(log.read_text("utf8"))
+            data["rounds"][-1]["reviewer"]="b"
+            log.write_text(json.dumps(data))
+            with self.assertRaises(ValueError): pack()
+            data["rounds"][-1]["reviewer"]="c"
+            data["rounds"][-1]["checks"].popitem()
+            log.write_text(json.dumps(data))
+            with self.assertRaises(ValueError): pack()
             check_archive(out,True)
             self.c['concept_cards'][0]['sequence']['reason']='改变理由'
             with self.assertRaises(ValueError): audit(self.c,sheet)
