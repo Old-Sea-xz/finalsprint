@@ -13,7 +13,7 @@ def digest(value):
 def tasks(course, assets):
     templates = {t["id"]:t for t in course["derivation_chains"]}
     def fingerprint(parts):
-        paths = {img["path"] for p in parts for img in p.get("images", [])}
+        paths = {img["path"] for p in parts for field in ("images","solution_images") for img in p.get(field, [])}
         return digest([parts, {k:assets[k] for k in paths}])
     for q in course["quiz_items"]:
         if q.get("track")=="compute" or q.get("q_type")=="calculation" or q.get("task_kind")=="pseudocode":

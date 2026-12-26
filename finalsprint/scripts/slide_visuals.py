@@ -6,8 +6,6 @@ import shutil
 import subprocess
 import tempfile
 
-from PIL import Image
-import pdf_reader
 
 
 def office():
@@ -26,6 +24,7 @@ def office():
 
 
 def render(path, out, dest, count):
+    import pdf_reader
     binary = office()
     if not binary:
         return None, "未检测到 LibreOffice"
@@ -59,6 +58,7 @@ def render(path, out, dest, count):
 
 
 def visuals(path, slides, units, issues, out, key):
+    from PIL import Image
     dest = out / key
     dest.mkdir(parents=True, exist_ok=True)
     if issues:

@@ -198,7 +198,7 @@ def check_display_sources(obj, path=()):
         for index,value in enumerate(obj):
             check_display_sources(value,(*path,index))
 
-def check_teaching(course):
+def check_teaching(course,partial=False,*,external_paper_ids=()):
     templates = {t["id"]: t for t in course["derivation_chains"]}
     for i,node in enumerate(course["outline_nodes"]):
         if node["priority"] == "high" and not node.get("teacher_quotes"):
@@ -206,6 +206,8 @@ def check_teaching(course):
     for i,q in enumerate(course["quiz_items"]):
         if q.get("task_kind") == "pseudocode":
             template = templates.get(q.get("linked_template_id"), {})
+            if partial and not template and q.get("linked_template_id"):
+                continue
             if q["track"] != "compute" or not template.get("pseudocode","").strip():
                 raise CourseError(("quiz_items",i,"task_kind"), "伪代码任务须绑定含伪代码的计算模板")
     for group in BLOCKS:
@@ -218,7 +220,9 @@ def check_teaching(course):
     lessons = [(group, i, item) for group in BLOCKS[1:4] for i, item in enumerate(course[group])]
     if not lessons:
         raise CourseError(("concept_cards",), "没有可检验的知识点")
-    used = set()
+    # 分章预检可能含跨章卷题。只认编译时已解析到外章单元的卷题，整编仍须逐题匹配。
+    paper_ids = {r["quiz_id"] for p in course.get("mock_papers",[]) for r in p["questions"]}
+    used = (paper_ids.intersection(external_paper_ids) if partial else set())
     quizzes = {q["id"]: q for q in course["quiz_items"]}
     ids = {x["id"] for group in BLOCKS for x in course[group]}
     titles = set()
@@ -238,6 +242,9 @@ def check_teaching(course):
         if key in titles:
             raise CourseError(path, "同一专题内知识点重名")
         titles.add(key)
+        # 旧版纯讲授包允许没有题库。存在题库时，卷题不能抵扣单元的普通练习。
+        if quizzes and "sequence" in item and not set(lesson["quiz_ids"])-paper_ids:
+            raise CourseError((*path, "lesson", "quiz_ids"), "单元缺少独立的普通练习，模拟卷不能抵扣")
         for j, qid in enumerate(lesson["quiz_ids"]):
             if qid not in quizzes:
                 raise CourseError((*path, "lesson", "quiz_ids", j), "关联题不存在")
@@ -262,6 +269,18 @@ def check_teaching(course):
     for i, q in enumerate(course["quiz_items"]):
         if q["id"] not in used or not q.get("source_ref", "").strip():
             raise CourseError(("quiz_items", i), "练习缺出处或未关联知识点")
+
+
+def require_papers(course, expected=2):
+    papers = course.get("mock_papers", [])
+    if type(expected) is not int or expected < 0:
+        raise ValueError("模拟卷套数必须是非负整数")
+    if len(papers) != expected:
+        raise CourseError(("mock_papers",), f"完整课程要求 {expected} 套原创模拟卷，实际 {len(papers)} 套。请按 papers.md 补齐全课命题，默认 A、B 各一套。")
+    if len({p["title"].strip().casefold() for p in papers}) != expected:
+        raise CourseError(("mock_papers",), "请用独立卷名区分各套模拟卷")
+    if not papers and any(q.get("source_ref","").startswith("模拟卷") for q in course.get("quiz_items", [])):
+        raise CourseError(("mock_papers",), "存在未编入试卷的模拟题")
 
 
 def check_course(course, assets, teaching=False):
@@ -331,6 +350,13 @@ def check_course(course, assets, teaching=False):
                 ref = item.get(field)
                 if ref is not None and ref not in targets:
                     raise CourseError((*path, field), f"找不到引用：{ref}")
+            if group == "quiz_items":
+                if item.get("drawing") and (item["q_type"].startswith("mcq_") or not item.get("solution_images")):
+                    raise CourseError((*path, "drawing"), "新编作图题须为非选择题且提供独立参考图")
+                visible = {img["path"] for img in item.get("images", [])}
+                for n, pic in enumerate(item.get("solution_images", [])):
+                    if pic["path"] not in assets or pic["path"] in visible:
+                        raise CourseError((*path, "solution_images", n, "path"), "答案图缺失或与题图重复")
             for n, pic in enumerate(item.get("images", [])):
                 if pic["path"] not in assets:
                     raise CourseError((*path, "images", n, "path"), f"缺少原图：{pic['path']}")
@@ -422,19 +448,36 @@ def check_player(manifest, course):
                 raise CourseError((*path,"blocks",j), "表头与内容列数不同", "manifest.json")
 
 
+def check_resolved_answers(course):
+    for i, item in enumerate(course["quiz_items"]):
+        answer = item.get("answer")
+        if (not answer or isinstance(answer, str) and (not answer.strip() or answer.strip() in {"待核","待定","暂无答案","缺参考答案","略"})
+                or any(str(item.get(f,"")).strip(" 。.！!，,\n\t") in {"待核","待定","待确认","略","待补"} for f in ("answer","explanation"))
+                or item.get("answer_status") == "unavailable"
+                or item["q_type"].startswith("mcq_") and item.get("legacy",{}).get("verification_status") == "reference_only"
+                or any(marker in str(item.get(field, "")) for field in ("stem","source_ref","explanation","answer")
+                       for marker in ("缺参考答案","缺确定答案","按条件自评","暂无确定答案","暂无答案","待核：","待核:"))):
+            raise CourseError(("quiz_items",i,"answer"), "请补题、独立求解并复核答案，不能提交未解决的题目")
+
+
 def pack_course(course, assets_dir, output, *, course_id, title, version="1.0.0", created_at=None,
                 generator="finalsprint-skill-v1", teaching=True, review=None, player=None, answer_review=None,
-                course_review=None, chunks=None, next_review=False):
+                course_review=None, chunks=None, next_review=False, fast_review=False, expected_papers=2, html_template=None):
     if not teaching and not (generator == "finalsprint-legacy-v1" or
                              (generator == "finalsprint-demo-v1" and course_id == "finalsprint-demo")):
         raise ValueError("新编课程不可关闭全量复审")
     assets = list_assets(assets_dir)
     course = normalized(course)
     check_course(course, assets, teaching)
+    if teaching:
+        require_papers(course, expected_papers)
+    if teaching and (not isinstance(version,str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",version)):
+        raise CourseError(("version",),"新编课程版本号须采用 1.0.0 等三段数字","manifest.json")
     if teaching and not any("sequence" in row for key in BLOCKS[1:4] for row in course[key]):
         raise CourseError(("concept_cards",), "新编课程须先执行 order_lessons.py 并审查排序")
     if teaching:
         check_recall_pairs(course)
+        check_resolved_answers(course)
         from check_links import audit
         if not review:
             raise CourseError((), "新编课程须提供独立审读清单 --review")
@@ -443,6 +486,19 @@ def pack_course(course, assets_dir, output, *, course_id, title, version="1.0.0"
         import full_review
         hashes = {name:full_review.digest(path) for name,path in assets.items()}
         audit_answers(course,hashes,answer_review)
+    manifest,payload = _manifest(course,course_id,title,version,created_at,generator,player)
+    pending = None
+    if teaching:
+        if chunks and course_review and Path(course_review).resolve().is_relative_to(Path(chunks).resolve()):
+            raise ValueError("复审记录须保存在分片目录之外")
+        state = full_review.snapshot(course,player,[course_id,title,version],hashes,review,answer_review,chunks,fast=fast_review)
+        pending = full_review.audit(course_review,state,next_review)
+        if next_review:
+            return None
+    return _write_course(assets,output,manifest,payload,hashes if teaching else None,pending,html_template)
+
+
+def _manifest(course,course_id,title,version,created_at,generator,player):
     payload = json_bytes(course)
     counts, ratio = metrics(course)
     manifest = dict(schema_version=1, course_id=course_id, title=title, version=version,
@@ -455,16 +511,15 @@ def pack_course(course, assets_dir, output, *, course_id, title, version="1.0.0"
         manifest["player"] = player
     schema_check(MANIFEST_RULES, manifest, "manifest.json")
     check_player(manifest, course)
-    if teaching:
-        if chunks and course_review and Path(course_review).resolve().is_relative_to(Path(chunks).resolve()):
-            raise ValueError("复审记录须保存在分片目录之外")
-        state = full_review.snapshot(course,player,[course_id,title,version],hashes,review,answer_review,chunks)
-        full_review.audit(course_review,state,next_review)
-        if next_review:
-            return None
+    return manifest,payload
+
+
+def _write_course(assets,output,manifest,payload,hashes,pending,html_template):
     if len(payload) + sum(p.stat().st_size for p in assets.values()) > MAX_EXPANDED:
         raise ValueError("课程包展开超过 1 GiB，请按学期拆分")
     output = Path(output)
+    if pending:
+        output = output.with_name(output.stem + "-待复核.frev")
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(dir=output.parent, suffix=".part", delete=False) as tmp:
         temp_path = Path(tmp.name)
@@ -474,12 +529,21 @@ def pack_course(course, assets_dir, output, *, course_id, title, version="1.0.0"
             for name, path in sorted(assets.items()):
                 data = path.read_bytes()
                 image_signature(name, data)
-                if teaching and hashlib.sha256(data).hexdigest() != hashes[name]:
+                if hashes is not None and hashlib.sha256(data).hexdigest() != hashes[name]:
                     raise ValueError("审核后素材已变化")
                 write_member(archive, name, data)
                 manifest["files"][name] = hashlib.sha256(data).hexdigest()
             write_member(archive, "manifest.json", json_bytes(manifest))
-        os.replace(temp_path, output)
+        if hashes is not None:
+            from delivery import publish
+            if pending:
+                from full_review import digest
+                pending["课程包SHA256"] = digest(temp_path)
+            publish(temp_path,output,manifest,html_template,pending)
+        else:
+            os.replace(temp_path,output)
+        if pending:
+            print(f"未连续两轮通过，已生成 {output} 和 {output.with_suffix('.json')}", file=sys.stderr)
     finally:
         temp_path.unlink(missing_ok=True)
     return manifest
@@ -520,6 +584,7 @@ def main():
     parser.add_argument("course", nargs="?", type=Path, help="course.json 路径")
     parser.add_argument("--check", type=Path, help="检查已生成的 .frev")
     parser.add_argument("--assets", type=Path, help="图片目录，默认取 course.json 旁的 assets")
+    parser.add_argument("--html-template",type=Path,help="本机通用播放器 FinalSprint.html，供输出同名离线课程网页")
     parser.add_argument("--course-id")
     parser.add_argument("--title")
     parser.add_argument("--version", default="1.0.0")
@@ -528,9 +593,11 @@ def main():
     parser.add_argument("--player", type=Path, help="课程功能默认配置 JSON")
     parser.add_argument("--chunks",type=Path,help="资料分片目录")
     parser.add_argument("--course-review",type=Path,help="全课程复审记录")
+    parser.add_argument("--fast-review",action="store_true",help="专项校验不变，两轮按风险分组记录，须明确授权")
     parser.add_argument("--next-review",action="store_true",help="追加空白复审轮次，不打包")
     parser.add_argument("--answer-review",type=Path,help="计算题逐题依据和第二 LLM 验算清单")
     parser.add_argument("--review", type=Path, help="已独立审读通过的排序与教学清单")
+    parser.add_argument("--expected-papers",type=int,default=2,help="完整课程默认两套，仅按用户明确指定的套数调整，明确免卷填 0")
     parser.add_argument("--teaching", action="store_true", help="新编课程必须验证教学结构和目标自测")
     args = parser.parse_args()
     source = None
@@ -551,7 +618,7 @@ def main():
                 parser.error("player.json 必须为对象")
             manifest = pack_course(course, assets, args.output,
                                    course_id=args.course_id, title=args.title, version=args.version, created_at=args.created_at, teaching=args.teaching, review=args.review, answer_review=args.answer_review,
-                                   player=player, course_review=args.course_review, chunks=args.chunks, next_review=args.next_review)
+                                   player=player, course_review=args.course_review, chunks=args.chunks, next_review=args.next_review, fast_review=args.fast_review, expected_papers=args.expected_papers, html_template=args.html_template)
             if args.next_review:
                 print("已追加一轮待独立复审记录，未打包")
                 return 0

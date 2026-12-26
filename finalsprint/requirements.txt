@@ -12,3 +12,6 @@ python-docx>=1.2,<2
 
 # Browser print to PDF (Microsoft Playwright, Apache-2.0)
 playwright>=1.51,<2
+
+# Legacy PPT streams https://pypi.org/project/olefile/ (BSD)
+olefile==0.47

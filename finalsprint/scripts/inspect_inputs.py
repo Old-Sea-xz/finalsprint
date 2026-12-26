@@ -3,14 +3,15 @@
 import argparse
 from collections import Counter
 import json
+from importlib.metadata import version, PackageNotFoundError
 from pathlib import Path
 import sys
 
-import pdf_reader
-from PIL import Image
+import hashlib
+from concurrent.futures import ThreadPoolExecutor
 
 
-SUPPORTED = {".pdf", ".pptx", ".docx", ".txt", ".md", ".png", ".jpeg", ".jpg", ".webp", ".gif"}
+SUPPORTED = {".pdf", ".ppt", ".pptx", ".docx", ".txt", ".md", ".png", ".jpeg", ".jpg", ".webp", ".gif"}
 SLICE_SIZE = 36
 
 
@@ -68,6 +69,9 @@ def read_docx(path):
 
 def source_parts(path, out, key):
     extension = path.suffix.lower()
+    if extension == ".ppt":
+        from ppt_text import slides as legacy_slides
+        return legacy_slides(path)
     if extension == ".pptx":
         units, issues = [], []
         from slide_visuals import visuals
@@ -80,17 +84,60 @@ def source_parts(path, out, key):
         visuals(path, deck, units, issues, out, key)
         return units, issues
     if extension == ".pdf":
+        import pdf_reader
         with pdf_reader.PdfDocument(path) as doc:
             return [{"page": i, "text": pdf_reader.text(page)} for i, page in enumerate(doc, 1)], []
     if extension == ".docx":
         return list(read_docx(path)), []
     if extension in {".md", ".txt"}:
         return [{"section": i, "text": line} for i, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1)], []
+    from PIL import Image
     with Image.open(path) as picture:
         return [{"page": 1, "text": "", "image_size": list(picture.size)}], []
 
 
-def inspect(root, out):
+def engine_key(files):
+    from full_review import digest
+    modules = ["pypdfium2", "Pillow", "python-docx", "python-pptx", "lxml", "olefile"]
+    key = {"python": sys.version, "size": SLICE_SIZE}
+    for module in modules:
+        try:
+            key[module] = version(module)
+        except PackageNotFoundError:
+            key[module] = None
+    for name in ("inspect_inputs.py", "pdf_reader.py", "slide_visuals.py", "ppt_text.py"):
+        key[name] = digest(Path(__file__).with_name(name))
+    if any(p.suffix.lower() == ".pptx" for p in files):
+        from slide_visuals import office
+        binary = office()
+        key["office"] = [str(binary), digest(binary) if Path(binary).is_file() else None] if binary else None
+    return key
+
+
+def hashes(paths):
+    def calculate(path):
+        h = hashlib.sha256()
+        buf = memoryview(bytearray(128 * 1024))
+        with path.open("rb", buffering=0) as stream:
+            while n := stream.readinto(buf):
+                h.update(buf[:n])
+        return h.hexdigest()
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        return dict(zip(paths, pool.map(calculate, paths.values())))
+
+
+def product_paths(out):
+    paths = {}
+    for path in (out/"index.json", out/"sources.json", *out.glob("[0-9]*-*.json"),
+                 *out.glob("slides-*"), *out.glob("slides-*/**/*")):
+        if path.is_symlink() or (path.is_dir() and not path.resolve().is_relative_to(out)):
+            raise ValueError("分片产物不能指向外部路径")
+        if not path.is_dir():
+            paths[path.relative_to(out).as_posix()] = path
+    return paths
+
+
+def inspect(root, out, refresh=False):
     out = out.resolve()
     if not root.exists():
         raise ValueError(f"资料路径不存在：{root}")
@@ -98,9 +145,21 @@ def inspect(root, out):
     if not files:
         raise ValueError(f"资料中找不到支持的文件：{root}")
     out.mkdir(parents=True, exist_ok=True)
-    from full_review import digest
-    inputs = {p.name if root.is_file() else p.relative_to(root).as_posix():digest(p) for p in files}
-    (out / "sources.json").write_text(json.dumps(inputs, ensure_ascii=False, indent=2), encoding="utf8")
+    single = root.is_file()
+    inputs = hashes({p.name if single else p.relative_to(root).as_posix():p for p in files})
+    outputs = product_paths(out)
+    cache = out.with_name("."+out.name+".inspect-v1.json")
+    key = engine_key(files)
+    if not refresh and cache.is_file() and not cache.is_symlink():
+        try:
+            prior = json.loads(cache.read_text("utf8"))
+            if (isinstance(prior, dict) and prior.get("engine") == key
+                    and prior.get("inputs") == inputs and prior.get("outputs") == hashes(outputs)
+                    and json.loads((out/"sources.json").read_text("utf8")) == inputs):
+                print(f"已核验并复用 {len(files)} 份资料的分片，仅跳过重复解析。")
+                return 0
+        except (OSError, ValueError):
+            pass
     report = []
     excluded = {}
     for deck in files:
@@ -108,6 +167,7 @@ def inspect(root, out):
         if deck.suffix.lower() != ".pptx" or pdf not in files:
             continue
         try:
+            import pdf_reader
             with pdf_reader.PdfDocument(pdf) as doc:
                 if not pdf_reader.valid_index(doc) or not len(doc) or len(doc) != len(slides(deck)):
                     raise ValueError("页数或文档状态异常")
@@ -134,6 +194,17 @@ def inspect(root, out):
             chunk_names.append(chunk)
         report.append({"source": name, "units": len(parts), "parts": chunk_names, "complex": issues})
     (out / "index.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out / "sources.json").write_text(json.dumps(inputs, ensure_ascii=False, indent=2), encoding="utf8")
+    if not any(issue.get("result") not in {"未检测到 LibreOffice", "整页已渲染，需视觉核对", "仅提取文字"}
+               for row in report for issue in row["complex"]):
+        import tempfile
+        try:
+            data = {"engine": key, "inputs": inputs, "outputs": hashes(product_paths(out))}
+            with tempfile.NamedTemporaryFile("w", dir=out.parent, delete=False, encoding="utf8") as tmp:
+                json.dump(data, tmp, ensure_ascii=False)
+            Path(tmp.name).replace(cache)
+        except OSError:
+            print("未能写入加速索引，下一次将重新解析。", file=sys.stderr)
     print(f"已整理 {len(files)} 个资料文件。读取 {out / 'index.json'} 开始分片编译。")
     return 0
 
@@ -142,9 +213,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("-o", "--out", type=Path, required=True)
+    parser.add_argument("--refresh", action="store_true", help="不使用缓存，重新解析所有来源")
     args = parser.parse_args()
     try:
-        sys.exit(inspect(args.source.resolve(), args.out))
+        sys.exit(inspect(args.source.resolve(), args.out, args.refresh))
     except (OSError, ValueError) as error:
         print(error, file=sys.stderr)
         sys.exit(1)

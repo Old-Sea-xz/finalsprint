@@ -2,6 +2,8 @@
 
 FinalSprint 是一套离线期末复习工具。用 WorkBuddy 的 finalsprint 技能把课程资料编译成 .frev，在网页、Windows 和 Android 上按专题学习、刷题、管理错题和复习闪卡。播放器无需模型 API 或云端账号。
 
+[下载独立播放器](https://raw.githubusercontent.com/Old-Sea-xz/finalsprint/main/web/FinalSprint.html)后保存为 `FinalSprint.html`，双击即可离线打开。仓库内只附原创示例。
+
 ## 仅限非商业使用
 
 本项目公开源码，采用 [FinalSprint 非商业使用许可 1.0](LICENSE)。允许个人学习、非商业修改和保留原许可的免费分享。未经权利人事先书面许可，禁止售卖、收费服务、付费培训、商业代制课程、广告引流和企业经营使用。第三方依赖保留各自许可。用户课件和题库的权利归属不变。
@@ -10,7 +12,7 @@ FinalSprint 是一套离线期末复习工具。用 WorkBuddy 的 finalsprint �
 
 1.6 起，含模拟卷的课程提供独立的「模拟考试」入口。选择纸笔试卷打印或保存 PDF，也可电子作答、交卷后查看解析。参考答案页可单选或多选加入错题本，再到错题本选入考前30min。修改草稿自动保存在本机，已提交的逐题记录、收藏和备注沿用进度同步。旧课程没有模拟卷时不会显示空入口。
 
-[试用内置章节示例](public/demo.frev)含 7 道练习和一套独立 4 题模拟卷。按[编卷说明](finalsprint/references/papers.md)制作新卷。运行导出脚本前先生成单文件 HTML，或指定离线播放器路径。
+[试用内置章节示例](public/demo.frev)含 7 道练习和一套独立 4 题模拟卷。按[编卷说明](finalsprint/references/papers.md)制作新卷。导出时复用单文件播放器，脚本会自动查找项目中的 `release/FinalSprint.html` 和 `web/FinalSprint.html`。
 
 ## Windows 桌面快捷方式
 
@@ -30,8 +32,8 @@ npm run dev
 打开终端显示的本机地址，即可试用内置的原创操作系统示例。使用 npm run build 生成 dist 后，Windows 可双击「打开期末冲刺.cmd」启动本地静态站点（需 Python 3.10+）。首次联网加载后再测试离线使用。
 
 1. 在「考纲学习」切换考点、放大图片和查看图注。
-2. 鼠标悬停或长按书签查看去向，轻点加入或移出。题目收藏进错题本，备注可单独保存。闪卡点按翻面，选择低、中、高后自动进入下一张。
-3. 进入「考前30min」，记忆队列只复习已收藏的必背知识点。所有题目先收藏到错题本，再逐题选择加入考前30min。本轮划掉的条目仍可在下一轮复习。
+2. 在单文件网页中，题目下方有「加入错题本」按钮。答错后按钮高亮，由你决定是否加入。备注可单独保存。闪卡点按翻面，选择低、中、高后自动进入下一张。
+3. 进入「考前30min」，必背要点和解题流程可以直接收藏。题目先加入错题本，再从错题本选择加入考前30min。本轮划掉的条目仍可在下一轮复习。
 4. 在「进度同步」导出 `.frev-sync`，在另一台设备打开同一课程后导入合并。
 
 ## 电脑传课到手机
@@ -44,7 +46,9 @@ npm run dev
 
 ## 用 WorkBuddy 生成课程
 
-将 [finalsprint](finalsprint/SKILL.md) 所在的整个目录复制到 WorkBuddy 的 skills 目录。Windows 通常为 %USERPROFILE%\.workbuddy\skills\finalsprint。安装 Python 依赖后，可让 WorkBuddy 按资料生成课程并校验。
+每门课交付一个可导入的 `.frev` 和一个已经装入该课程的轻量 HTML，两份文件可独立使用。有模拟卷时每卷另附试卷和答案 PDF。首编产物位于 `work/delivery/`，标明试用待复核。完整复审后，打包脚本会为最终课程生成配套网页。进度仅保存在本机，带课网页与通用播放器的记录相互独立。
+
+将 [finalsprint](finalsprint/SKILL.md) 所在的整个目录复制到 WorkBuddy 的 skills 目录。Windows 通常为 %USERPROFILE%\.workbuddy\skills\finalsprint。独立安装 Skill 时，把 [通用播放器](web/FinalSprint.html) 单独保存到 `%USERPROFILE%\.workbuddy\FinalSprint\FinalSprint.html`。安装 Python 依赖后，可让 WorkBuddy 按资料生成课程并校验。已有首编交接稿只缺课程包或网页时，执行 `python finalsprint/scripts/delivery.py work` 即可补齐，无需重新编课。
 
 ~~~sh
 python -m pip install -r finalsprint/requirements.txt

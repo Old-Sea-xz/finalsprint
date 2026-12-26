@@ -61,6 +61,15 @@ class Ordering(unittest.TestCase):
         c['lesson']['boundary']='正确吗？'
         with self.assertRaises(CourseError): check_recall_pairs(self.c)
 
+    def test_resolved_answers(self):
+        from validate_and_pack import check_resolved_answers, CourseError
+        item = dict(answer="B", q_type="mcq_single")
+        check_resolved_answers(dict(quiz_items=[item]))
+        for overrides in [dict(answer=None),dict(answer="待核"),dict(answer="待核。"),dict(answer="待核：原题缺条件"),dict(answer="暂无确定答案"),dict(explanation="暂无答案"),dict(answer="按条件自评"),dict(answer_status="unavailable"),
+                          dict(source_ref="缺确定答案"),dict(legacy=dict(verification_status="reference_only"))]:
+            with self.assertRaises(CourseError):
+                check_resolved_answers(dict(quiz_items=[dict(item,**overrides)]))
+
     def test_review_pack(self):
         with tempfile.TemporaryDirectory() as tmp:
             sheet=Path(tmp)/'review.tsv'
@@ -82,7 +91,7 @@ class Ordering(unittest.TestCase):
             log=Path(tmp)/"full.json"
             def pack(**kw):
                 return pack_course(self.c,None,out,course_id='demo',title='历史示例',teaching=True,
-                                   review=sheet,chunks=chunks,course_review=log,**kw)
+                                   review=sheet,chunks=chunks,course_review=log,expected_papers=0,**kw)
             def round_(session,issues):
                 pack(next_review=True)
                 data=json.loads(log.read_text("utf8"))
@@ -91,6 +100,36 @@ class Ordering(unittest.TestCase):
                 row.update(reviewer=session,issues=issues)
                 row["checks"]={k:session+" checked "+k for k in row["checks"]}
                 log.write_text(json.dumps(data))
+            with self.assertRaisesRegex(ValueError,"缺少配图判定表"):
+                pack(next_review=True)
+            import figure_review
+            from validate_and_pack import normalized
+            fixture = figure_review.inventory(normalized(self.c),{})
+            for record in fixture.values():
+                record.update(等级="无需",依据="历史例题文本包含完整条件")
+                record.update(zip(figure_review.QUESTIONS,[False,False,False,True,True]))
+            (chunks/"figures.json").write_text(json.dumps(fixture))
+            import review_delta
+            course = Path(tmp)/"course.json"
+            course.write_text(json.dumps(self.c))
+            next_dir = Path(tmp)/"revised"
+            next_dir.mkdir()
+            (next_dir/"course.json").write_bytes(course.read_bytes())
+            (next_dir/"chunks").mkdir()
+            for f in ("index.json","sources.json","1.json"):
+                (next_dir/"chunks"/f).write_bytes((chunks/f).read_bytes())
+            self.assertFalse(review_delta.prepare(Path(tmp),next_dir))
+            with self.assertRaises(ValueError):
+                review_delta.prepare(Path(tmp),next_dir)
+            revised = json.loads(course.read_bytes())
+            revised["concept_cards"][0]["definition"] += "追加条件"
+            changed = Path(tmp)/"changed"
+            changed.mkdir()
+            (changed/"course.json").write_text(json.dumps(revised))
+            delta = review_delta.prepare(Path(tmp),changed)
+            self.assertIn("资料",delta)
+            self.assertEqual(delta["配图"],len(fixture))
+            self.assertGreaterEqual(delta["承接"],1)
             round_("a",["讲义第2页缺少完整定义"])
             with self.assertRaises(ValueError): pack()
             (chunks/"1.json").write_text('{"revision":1}')
@@ -102,6 +141,25 @@ class Ordering(unittest.TestCase):
             with self.assertRaises(ValueError): pack(version='2.0.0')
             with self.assertRaises(ValueError): pack(player={"favorites":True})
             data=json.loads(log.read_text("utf8"))
+            data["rounds"][-1]["issues"]=["第2章示例描述不充分"]
+            log.write_text(json.dumps(data))
+            original = out.read_bytes()
+            pack()
+            pending = out.with_name(out.stem+"-待复核.frev")
+            check_archive(pending,True)
+            from delivery import verify_html
+            for pair in (out,pending):
+                verify_html(pair.with_suffix(".html"),pair.read_bytes())
+            report=pending.with_suffix(".json")
+            old_report=report.read_bytes()
+            report.write_text('{"custom":"user"}',"utf8")
+            with self.assertRaisesRegex(ValueError,"已有报告|现有报告"):
+                pack()
+            self.assertEqual(json.loads(report.read_bytes()),dict(custom="user"))
+            report.write_bytes(old_report)
+            self.assertEqual(out.read_bytes(),original)
+            self.assertEqual(json.loads(pending.with_suffix(".json").read_bytes())["本轮问题"],
+                             data["rounds"][-1]["issues"])
             data["rounds"][-1]["reviewer"]="b"
             log.write_text(json.dumps(data))
             with self.assertRaises(ValueError): pack()

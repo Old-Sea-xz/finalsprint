@@ -3,7 +3,8 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
+from types import SimpleNamespace
 import subprocess
 from PIL import ImageDraw
 from pptx import Presentation
@@ -66,7 +67,10 @@ class SlideTest(unittest.TestCase):
             make_pdf(pdf,1 if mode=='missing' else 2)
         for mode in ['timeout','error','missing','corrupt','ok']:
             effect={'timeout':subprocess.TimeoutExpired('soffice',1),'error':subprocess.CalledProcessError(1,'soffice')}.get(mode,convert)
-            with patch.object(subprocess,'run',side_effect=effect) as mock:
+            # 只替换转换进程，避免拦截 PDFium 初次加载时的 Windows 系统查询。
+            mock=Mock(side_effect=effect)
+            proxy=SimpleNamespace(run=mock,DEVNULL=subprocess.DEVNULL,SubprocessError=subprocess.SubprocessError)
+            with patch.object(slide_visuals,'subprocess',proxy):
                 units=self.run_case()
                 self.assertFalse(mock.call_args.kwargs['cwd'].exists())
                 if mode=='ok':

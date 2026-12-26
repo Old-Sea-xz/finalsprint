@@ -150,8 +150,11 @@
       ],
       "type": "object", "required": ["q_type", "stem", "answer"],
       "properties": {
+        "origin_file": {"type": "integer", "minimum": 1},
         "teacher_focus": {"type":"object","required":["quote","source"],"properties":{"quote":{"$ref":"#/definitions/text"},"source":{"$ref":"#/definitions/text"}}},
         "exam_refs":{"type":"array","items":{"type":"object","required":["exam_id","source"],"properties":{"exam_id":{"$ref":"#/definitions/text"},"source":{"$ref":"#/definitions/text"}}}},
+        "drawing":{"type":"boolean"},
+        "solution_images":{"$ref":"#/definitions/images"},
         "task_kind":{"enum":["pseudocode"]},
         "q_type": {"enum": ["mcq_single", "mcq_multi", "cloze", "short_answer", "calculation"]},
         "stem": {"$ref": "#/definitions/text"}, "options": {"$ref": "#/definitions/points"},
