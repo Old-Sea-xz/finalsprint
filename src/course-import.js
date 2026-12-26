@@ -38,6 +38,13 @@ function inspectLinks(course, has) {
       if (item.linked_template_id && !templates.has(item.linked_template_id)) fail('找不到关联模板。' + item.linked_template_id)
       if (item.worked_example_ref && !quizzes.has(item.worked_example_ref)) fail('找不到模板例题。' + item.worked_example_ref)
       for (const image of item.images || []) if (!has(image.path)) fail('找不到课程图片。' + image.path)
+      if(item.q_type){
+        if(item.drawing&&(item.q_type.startsWith("mcq_")||!item.solution_images?.length))fail("作图题需为非选择题并提供独立参考图。")
+        const visible=new Set((item.images||[]).map(image=>image.path))
+        for(const image of item.solution_images||[]){
+          if(!has(image.path)||visible.has(image.path))fail('答案图缺失或与题图重复。'+item.id)
+        }
+      }
       if (item.q_type === 'calculation' && item.track !== 'compute') fail('计算题缺少计算轨标记。' + item.id)
       if (item.q_type?.startsWith('mcq_') && item.answer !== null) {
         const single = item.q_type === 'mcq_single'

@@ -33,17 +33,7 @@ async function seal(secret,temporary=false){
   return bytes(await crypto.subtle.decrypt(settings(block.slice(0,12),i),key,block.slice(12)))
  }}
 }
-export async function shareCourse(manifest,config,signal,report){
- if(config?.ip!=='127.0.0.1')throw Error('请先在本机打开 EXE，并用 127.0.0.1 配对。')
- const secret=hex(random(16)),box=await seal(secret)
- const auth=await crypto.subtle.importKey('raw',await hash('auth:'+config.code),{name:'HMAC',hash:'SHA-256'},false,['sign'])
- const request=channel(config.ip,box.id,async s=>hex(await crypto.subtle.sign('HMAC',auth,utf(s))),!!config.address)
- const [,ip]=await request(-3,config.address||"")
- const cancel=()=>request(-5).catch(()=>{})
- signal.addEventListener('abort',cancel,{once:true})
- try{
-  signal.throwIfAborted()
-  if(!privateIP(ip)||ip==='127.0.0.1')throw Error('请在电脑选择和手机相同的局域网地址。')
+export async function exportCourse(manifest,signal){
   const id=manifest.course_id
   const [m,stored,images]=await db.transaction('r',db.manifests,db.courses,db.assets,()=>Promise.all([
    db.manifests.get(id),db.courses.get(id),db.assets.where('courseId').equals(id).toArray()
@@ -60,6 +50,20 @@ export async function shareCourse(manifest,config,signal,report){
   }
   const zip=zipSync(files,{level:0})
   if(zip.length>128*size)throw Error('分享上限为 128 MiB，请用文件传输。')
+  return {zip,m}
+}
+export async function shareCourse(manifest,config,signal,report){
+ if(config?.ip!=='127.0.0.1')throw Error('请先在本机打开 EXE，并用 127.0.0.1 配对。')
+ const secret=hex(random(16)),box=await seal(secret)
+ const auth=await crypto.subtle.importKey('raw',await hash('auth:'+config.code),{name:'HMAC',hash:'SHA-256'},false,['sign'])
+ const request=channel(config.ip,box.id,async s=>hex(await crypto.subtle.sign('HMAC',auth,utf(s))),!!config.address)
+ const [,ip]=await request(-3,config.address||"")
+ const cancel=()=>request(-5).catch(()=>{})
+ signal.addEventListener('abort',cancel,{once:true})
+ try{
+  signal.throwIfAborted()
+  if(!privateIP(ip)||ip==='127.0.0.1')throw Error('请在电脑选择和手机相同的局域网地址。')
+  const {zip,m}=await exportCourse(manifest,signal)
   const total=Math.ceil(zip.length/size)
   for(let i=1;i<=total;i++){
    signal.throwIfAborted()

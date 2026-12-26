@@ -1,7 +1,7 @@
 import Dexie from 'dexie'
 
 // Dexie（Apache-2.0）将同一次导入的课程、清单和图片放在一个 IndexedDB 事务中。
-export const db = new Dexie('FinalSprint')
+export const db = new Dexie(globalThis.finalSprintPreview ? 'FinalSprintPreview'+(globalThis.finalSprintPreviewKey||'') : 'FinalSprint')
 db.version(1).stores({
   manifests: '&course_id',
   courses: '&id',
@@ -99,7 +99,7 @@ export function getProgress(id) {
 export function changeProgress(id, fn, markPending = false) {
   return db.transaction('rw', db.progress, db.settings, async () => {
     const p = await currentProgress(id)
-    fn(p)
+    if(fn(p)===false)return p
     await db.progress.put(p)
     if (markPending) await setSetting('sync-pending:' + id, crypto.randomUUID())
     return p

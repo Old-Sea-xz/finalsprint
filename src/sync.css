@@ -29,3 +29,9 @@
 .sync-panel .spinning{animation:sync-spin 1s linear infinite}
 @keyframes sync-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.sync-panel .spinning{animation:none}}
+
+.course-hub .dialog-header{margin-bottom:0}
+.course-hub .sync-section h3{overflow-wrap:anywhere}
+.course-hub .sync-section .sync-section{border:0;padding-bottom:0}
+.course-hub .drop-import{padding:14px 10px;margin-top:14px}
+.course-hub .library-items{max-height:min(32dvh,320px);overflow:auto}

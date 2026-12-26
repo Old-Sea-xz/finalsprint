@@ -36,6 +36,7 @@ class Lan : IDisposable {
  const int Limit=180*1024*1024;
  string address;
  readonly bool courseOnly;
+ public Func<string,string> PairDesktop;
  TcpListener readOnly;
  public static IPAddress[] Interfaces(){
   return System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
@@ -143,6 +144,12 @@ class Lan : IDisposable {
    foreach(var k in seen.Where(p=>p.Value<now).Select(p=>p.Key).ToArray())seen.Remove(k);
    if(seen.Count>=4096)return null;
    seen.Add(x[2],ts+120000);
+   if(expected==-7&&local&&!courseOnly){
+    return Sign("reply:"+x[2]+":-7:"+address)+"\n-7\n"+address;
+   }
+   if(expected==-6){
+    if(!local||!courseOnly||PairDesktop==null)return null;
+   }else{
    if(expected<=-3&&expected>=-5)return local?Stage(x,expected):null;
    if(courseOnly)return null;
    int version=0;string data="";
@@ -161,7 +168,11 @@ class Lan : IDisposable {
     }
    }
    return Sign("reply:"+x[2]+":"+version+":"+data)+"\n"+version+"\n"+data;
+   }
   }
+  // Invoke the Windows UI only after releasing the listener lock.
+  string pairing=PairDesktop(x[5]);
+  return Sign("reply:"+x[2]+":-6:"+pairing)+"\n-6\n"+pairing;
  }
  static void Reply(NetworkStream s,int code,string data,int window=0){
   string head="HTTP/1.1 "+code+" "+(code==200?"OK":"Forbidden")+"\r\nAccess-Control-Allow-Origin: null\r\nAccess-Control-Allow-Private-Network: true\r\nAccess-Control-Allow-Methods: POST, OPTIONS\r\nAccess-Control-Allow-Headers: Content-Type\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: "+data.Length+"\r\n\r\n";
@@ -255,6 +266,21 @@ class SyncWindow:Form{
  }
  void Changed(object sender,EventArgs e){
   if(IsHandleCreated&&!IsDisposed)try{BeginInvoke(new Action(CheckNetwork));}catch(InvalidOperationException){}
+ }
+ public string PairDesktop(string address){
+  if(!IsHandleCreated||IsDisposed)return "offline";
+  if(InvokeRequired)return (string)Invoke(new Func<string,string>(PairDesktop),address);
+  var ip=Lan.Interfaces().FirstOrDefault(a=>a.ToString()==address);
+  if(ip==null)return "offline";
+  if(server==null){
+   if(!ips.Items.Contains(ip))RefreshAddresses();
+   if(!ips.Items.Contains(ip))return "offline";
+   ips.SelectedItem=ip;
+   toggle.PerformClick();
+  }
+  if(server==null)return "offline";
+  if(!ip.Equals(ips.SelectedItem))return "different";
+  return code;
  }
  public SyncWindow(string root){
   folder=root;

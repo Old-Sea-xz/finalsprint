@@ -62,6 +62,16 @@ class LintTests(unittest.TestCase):
         self.assertIn("FS301",self.lint(body))
         self.assertEqual(self.lint(body.replace(new,"片末入队按题目约定")),set())
 
+    def test_missing_rubric_and_numeric_variant(self):
+        body=TEXT+"P|p|A|60|5|练习安排\nB|简答\nE|u|5|替换新数据|简|汇总后怎样应答？|确认接收，发送校验结果。|独立发送应答。|N文字可读无需图|N按题意说明即可\n"
+        self.assertEqual(self.lint(body),set())
+        warnings=lambda: {x["rule"] for x in json.loads((self.root/"lint.json").read_text("utf8"))["items"]}
+        self.assertTrue({"FS403","FS404"} <= warnings())
+        self.lint(body.replace("替换新数据","由接收改为发送应答").replace("独立发送应答。","接收（2分），应答（3分）。"))
+        self.assertFalse({"FS403","FS404"} & warnings())
+        self.lint(body.replace("简|汇总后怎样应答？|确认接收，发送校验结果。", "单|汇总后怎样应答？|*发送结果~等待接收~跳过"))
+        self.assertNotIn("FS404",warnings())
+
     def test_marked_point_totals(self):
         self.assertEqual(course_lint.marked_points("定位（1分）求解(1.5分)复核（0.5分）"),3)
         self.assertIsNone(course_lint.marked_points("任选两项。甲（1分）乙（1分）丙（1分）"))
@@ -90,6 +100,13 @@ class LintTests(unittest.TestCase):
         self.assertIsNone(points("各档互斥。优（5分），良（3分），差（0分）。"))
         self.assertEqual(points("检测（1分），整理（1分），以上两项共2分，校验（3分）"),5)
         self.assertEqual(points("检测（1分），整理（1分），校验（3分），（上述三项共5分）"),5)
+
+    def test_limits_in_conditions_are_not_score_caps(self):
+        points=course_lint.marked_points
+        self.assertEqual(points("下限大于2毫秒（2分），上限至多为5毫秒（2分）。"),4)
+        self.assertEqual(points("40÷4（列式3分）=10杯（结果和单位2分）。"),5)
+        for cap in ("最多得3分","至多为3分","最多两项","至多选二条"):
+            self.assertIsNone(points(f"{cap}。甲（1分），乙（2分），丙（1分）。"))
 
     def test_score_distribution_and_endpoints(self):
         points=course_lint.marked_points

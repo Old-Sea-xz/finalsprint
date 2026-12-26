@@ -346,7 +346,7 @@ class Draft:
                 card.update(title=title,summary=card["recall"][0],dimensions=[])
                 group="contrast_matrices"
             else:
-                card.update(term=title,definition=card["recall"][0])
+                card.update(term=title,definition="\n".join(card["recall"]))
                 group="concept_cards"
             self.card=self.cards[uid]=self.add(group,card)
             self.quiz=None

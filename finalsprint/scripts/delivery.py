@@ -18,7 +18,19 @@ MARK = b'<!-- finalsprint-course-html-v1 -->'
 
 
 def local_player():
-    root = Path(__file__).resolve().parents[2]
+    skill = Path(__file__).resolve().parents[1]
+    bundled = skill / 'player/FinalSprint.html'
+    digest = bundled.with_suffix('.sha256')
+    if bundled.parent.exists() or bundled.parent.is_symlink():
+        if bundled.parent.is_symlink() or any(p.is_symlink() or not p.is_file() or
+                not p.resolve().is_relative_to(skill) for p in (bundled, digest)):
+            raise ValueError("分享版模板缺失，请重新解压完整的 finalsprint.zip")
+        page = bundled.read_bytes()
+        if sha256(page).hexdigest() != digest.read_text('ascii').strip():
+            raise ValueError("分享版模板校验失败，请重新解压完整的 finalsprint.zip")
+        check_shell(page)
+        return bundled
+    root = skill.parent
     for path in (root/'release/FinalSprint.html', root/'web/FinalSprint.html',
                  Path.home()/'.workbuddy/FinalSprint/FinalSprint.html'):
         if path.is_file():

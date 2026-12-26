@@ -2,11 +2,26 @@
 .g-source{display:flex;align-items:center;gap:12px;font-size:14px;margin-bottom:16px}
 .g-deck select,.g-source select{padding:8px 12px;background:var(--surface);border:1px solid var(--line);border-radius:10px;color:var(--ink)}
 .g-deck{font-size:14px}.g-deck small{font-size:13px;color:var(--muted)}.g-deck progress{width:100%;height:5px;accent-color:var(--accent);margin:16px 0;display:block}
-.g-face{display:flex;flex-direction:column;justify-content:space-between;gap:20px;align-items:center;cursor:pointer;min-height:275px;background:var(--soft);border-radius:16px;padding:22px;margin-bottom:22px}
-.g-face h2{font-size:clamp(20px,2vw,25px);max-width:545px;text-align:center;line-height:1.65}.g-face>div{font-size:16px;line-height:1.9}.g-face .rich+.rich{margin-top:10px}
-.g-face small:first-child{color:var(--accent)}.g-rate{display:flex;gap:10px;margin-top:10px}.g-rate button{flex:1;min-height:48px;font-size:16px}.g-rate button:hover{background:var(--tint);color:var(--accent)}
-@media(prefers-reduced-motion:no-preference){.g-face>div{animation:turnface .16s ease-out}@keyframes turnface{from{opacity:.35;transform:rotateX(22deg)}}}
-@media(max-width:540px){.g-board .definition{display:grid;gap:4px;padding:12px 0}.g-face{padding:16px}.g-board .g-face h2{font-size:20px}}
+.card-page{perspective:1400px;margin-bottom:22px}
+.g-face{display:grid;cursor:pointer;border-radius:16px;transform-style:preserve-3d;position:relative;outline:none}
+.g-face.showing-answer{transform:rotateY(180deg)}
+.card-side{--surface:#fff;--ink:#1d1d1f;--muted:#67676e;--accent:#0665cb;color:var(--ink);grid-area:1/1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:20px;min-height:275px;border:1px solid var(--line);background:var(--surface);border-radius:16px;padding:22px;box-shadow:0 3px 14px #00000006;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.card-side>div{max-width:100%;font-size:16px;line-height:1.9;overflow-wrap:anywhere}
+.card-side small:first-child{color:var(--accent)}
+.g-face:focus-visible .card-side{outline:2px solid var(--accent);outline-offset:2px}
+.card-answer{transform:rotateY(180deg)}
+.g-face h2{font-size:clamp(20px,2vw,25px);max-width:545px;text-align:center;line-height:1.65}
+.g-face .rich+.rich{margin-top:10px}
+.g-rate{display:flex;gap:10px;margin-top:10px}
+.g-rate button{flex:1;min-height:48px;font-size:16px}
+.g-rate button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+@media(hover:hover){.g-rate button:hover{background:var(--tint);color:var(--accent)}}
+@media(prefers-reduced-motion:no-preference){
+ .g-face{transition:transform .32s cubic-bezier(.25,.65,.35,1)}
+ .card-page{animation:next-card .22s ease-out}
+ @keyframes next-card{from{opacity:.45;transform:perspective(1200px) translateX(10px) rotateY(-10deg)}}
+}
+@media(max-width:540px){.g-board .definition{display:grid;gap:4px;padding:12px 0}.card-side{padding:16px}.g-board .g-face h2{font-size:20px}}
 
 .review-line{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
 .review-line h5{margin:0}.review-empty{background:var(--soft);padding:20px;line-height:1.7;border-radius:12px}
@@ -18,3 +33,34 @@ button.save-mark[aria-pressed=true],button.save-mark:hover{color:var(--accent);b
 .course-module section{padding:12px 0;border-top:1px solid var(--line)}
 .g-deck,.g-face,.g-source{line-height:1.7}.g-deck,.g-source,.practice-peak>.review-line{margin-block:16px}
 .g-deck select,.g-source select{max-width:100%}
+
+.wrongbook-summary{margin-bottom:14px}
+/* 题目只进入错题本。书签和闪电留给必背要点、解题流程。 */
+.practice-collect button.wrongbook-button,.exam-feedback button.wrongbook-button,.practice-pool-row button.peak-select,.peak-drop {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  min-height:44px;max-width:100%;padding:9px 15px;border:1px solid var(--line);
+  border-radius:11px;color:var(--accent);background:var(--surface);
+  font-size:14px;font-weight:500;line-height:1.4;white-space:nowrap;
+  touch-action:manipulation;transition:background-color .14s,border-color .14s;
+}
+button.wrongbook-button.highlight,.exam-feedback button.wrongbook-button.highlight {background:var(--tint);border-color:currentColor}
+button.wrongbook-button[data-saved=true],.exam-feedback button.wrongbook-button[data-saved=true] {
+  opacity:1;color:var(--muted);cursor:default;background:var(--surface)
+}
+button.wrongbook-button[aria-busy=true]{cursor:progress}
+.practice-collect .practice-note{min-height:44px}
+.practice-pool-row button.peak-select[aria-pressed=true]{background:var(--tint)}
+.peak-question-actions{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:14px 0 5px}
+.peak-question-actions button{font-size:14px;min-height:44px}
+.peak-question-actions .peak-drop{color:var(--muted)}
+@media(hover:hover){
+  button.wrongbook-button:hover:enabled,.exam-feedback button.wrongbook-button:hover:enabled,.practice-pool-row button.peak-select:hover,.peak-question-actions .peak-drop:hover{border-color:var(--accent);background:var(--tint);color:var(--accent)}
+}
+@media(max-width:620px){
+  .practice-collect .practice-note{flex:1 1 100%;min-width:0}
+  .practice-collect .wrongbook-button{flex:1 1 auto}
+  .practice-collect .practice-plain{min-height:44px}
+  .practice-collect:has(.practice-plain) .wrongbook-button{padding-inline:8px}
+}
+@media(prefers-reduced-motion:reduce){button.wrongbook-button,.practice-pool-row button.peak-select,.peak-drop{transition:none}}
+@media print{button.wrongbook-button,.peak-question-actions{display:none!important}}

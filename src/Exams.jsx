@@ -1,5 +1,11 @@
 import React,{useState,useEffect,useRef} from 'react'
+import {Sketch,Timeline} from './Diagrams'
+import {drawingTask,isPaper} from './diagramRules.js'
 import {Rich,useImage} from './Reader'
+import {questionKind} from './methods.js'
+import {questionImage} from './sourceLabel.js'
+import {AutoNote} from './Notes'
+import {WrongBookButton} from './Review'
 import {getSetting,setSetting} from './store'
 import {mark,collect} from './exam'
 import {printExam} from './native'
@@ -22,7 +28,7 @@ export default function Exams(props){
  </section>)}</div>
 }
 
-function Sheet({course,manifest,paper,mode,close,progress,update,notify,setPool}){
+function Sheet({course,manifest,paper,mode,close,progress,update,notify,setPool,setPeak,features}){
  const [view,show]=useState(mode),[draft,setDraft]=useState(null),[chosen,pick]=useState([]),[busy,lock]=useState(false)
  const key='exam:'+JSON.stringify([manifest.course_id,manifest.version,paper.id])
  const answers=view==='key',writing=view==='write'
@@ -32,9 +38,10 @@ function Sheet({course,manifest,paper,mode,close,progress,update,notify,setPool}
  useEffect(()=>{getSetting(key).then(v=>setDraft(v||{})).catch(()=>notify('读取答卷失败'))},[key])
  if(!draft)return <p>正在读取答卷…</p>
  const value=id=>draft['q:'+id]??''
- const count=paper.questions.filter(r=>value(r.quiz_id).length).length
- function write(id,v){
-  const next={...draft,['q:'+id]:v}
+ const strokes=id=>draft['drawing:'+id]||[]
+ const count=paper.questions.filter(r=>value(r.quiz_id).length||strokes(r.quiz_id).length).length
+ function write(id,v,prefix='q:'){
+  const next={...draft,[prefix+id]:v}
   setDraft(next)
   setSetting(key,next).catch(()=>notify('本机草稿未保存'))
  }
@@ -44,7 +51,7 @@ function Sheet({course,manifest,paper,mode,close,progress,update,notify,setPool}
   try{
    await update(p=>{
     for(const {quiz_id:id} of paper.questions){
-     const selected=value(id)
+     const selected=value(id)||(strokes(id).length?'已在本机作图':'')
      if(selected.length)p.attempts.push({item_id:id,selected,is_correct:mark(bank.get(id),selected),attempt_id:crypto.randomUUID(),submitted_at:Date.now()})
     }
    })
@@ -71,7 +78,7 @@ function Sheet({course,manifest,paper,mode,close,progress,update,notify,setPool}
    <button onClick={print}>打印 / 保存 PDF</button>
    <button onClick={()=>{show(answers?'paper':'key');top()}}>{answers?'查看试卷':'核对答案'}</button>
   </>}
-  {answers&&<button disabled={!chosen.length||busy} onClick={()=>save(chosen)}>加入错题本（{chosen.length}）</button>}
+  {answers&&chosen.length>0&&<button disabled={busy} onClick={()=>save(chosen)}>批量加入错题本（{chosen.length}）</button>}
  </div>
  <article ref={sheet} className="exam-sheet" data-paper={paper.id} data-view={view}>
   <h2>{paper.title}</h2>
@@ -84,23 +91,24 @@ function Sheet({course,manifest,paper,mode,close,progress,update,notify,setPool}
     return <section className="exam-question" key={id}>
      {heading&&<h3>{section}</h3>}
      <div className="exam-stem"><b>{i+1}．</b><Rich text={q.stem}/><small>（{points} 分）</small></div>
-     {q.images?.map((img,j)=><Figure key={j} image={img} id={manifest.course_id}/>)}
+     {q.images?.filter(image=>!isPaper(image)).map((img,j)=><Figure key={j} image={answers?img:questionImage(img,j)} id={manifest.course_id}/>)}
      {!answers&&choice&&q.options?.map((opt,j)=>{
       const a=letter(j)
       return <label key={a}>{writing&&<input type={multi?'checkbox':'radio'} name={'option'+i} checked={v.includes(a)} onChange={e=>write(id,multi?(e.target.checked?[...v,a].sort():v.filter(x=>x!==a)):a)}/>}<Rich text={a+'．'+opt.replace(/^[A-Z][.．、]\s*/,'')}/></label>
      })}
-     {!answers&&!choice&&(writing?<textarea aria-label={'第'+(i+1)+'题作答'} placeholder="在此作答" rows={q.q_type==='cloze'?2:5} value={v} onChange={e=>write(id,e.target.value)}/>:<div style={{height:q.q_type==='cloze'?'10mm':Math.min(80,points*6)+'mm'}}/>)}
+     {!answers&&!choice&&(writing?<textarea aria-label={'第'+(i+1)+'题作答'} placeholder="在此作答" rows={q.q_type==='cloze'?2:5} value={v} onChange={e=>write(id,e.target.value)}/>:<div style={{height:q.q_type==='cloze'?'10mm':drawingTask(q)?'80mm':Math.min(80,points*6)+'mm'}}/>)}
+     {(writing||(submitted&&answers))&&<Sketch item={q} lines={strokes(id)} locked={answers} onChange={v=>write(id,v,'drawing:')}/>}
      {answers&&<>
-      <div className="exam-solution"><Rich text={'参考答案　'+display(q.answer)}/><Rich text={q.explanation}/></div>
-      <div className="exam-feedback">
-       {submitted&&v.length>0&&<p>你的作答　{display(v)}　{result===null?'请按采分点核对':result?'正确':'答错'}</p>}
-       {saved?.in_pool?<span>已在错题本</span>:<>
-        <label><input type="checkbox" checked={selected} onChange={()=>pick(selected?chosen.filter(x=>x!==id):[...chosen,id])}/>选中第 {i+1} 题</label>
-        <button disabled={busy} onClick={()=>save([id])}>＋ 加入错题本</button>
-       </>}
-      </div>
+      <div className="exam-solution">{questionKind(q)==='pseudocode'?<div className="code-answer"><strong>参考答案</strong><Rich text={display(q.answer)}/></div>:<Rich text={'参考答案　'+display(q.answer)}/>} <Rich text={q.explanation}/></div>
+      <Timeline item={q}/>
+      {q.solution_images?.map((img,j)=><Figure key={j} image={img} id={manifest.course_id}/>)}
      </>}
-     {(answers||writing)&&<input className="exam-note" aria-label={'第'+(i+1)+'题备注'} placeholder="本题备注（失焦保存）" maxLength={300} key={id+':note:'+view} defaultValue={saved?.note||''} onBlur={e=>{if(e.target.value!==(saved?.note||''))setPool(id,!!saved?.in_pool,e.target.value)}}/>}
+     {(writing||answers)&&<div className="exam-feedback">
+       {answers&&submitted&&v.length>0&&<p>你的作答　{display(v)}　{result===null?'请按采分点核对':result?'正确':'答错'}</p>}
+       {answers&&!saved?.in_pool&&<label><input type="checkbox" checked={selected} onChange={()=>pick(selected?chosen.filter(x=>x!==id):[...chosen,id])}/>选中第 {i+1} 题</label>}
+       <WrongBookButton active={!!saved?.in_pool} disabled={busy} highlight={answers&&submitted&&v.length>0&&result===false} onSave={()=>save([id])}/>
+     </div>}
+     {(answers||writing)&&<AutoNote className="exam-note" aria-label={'第'+(i+1)+'题备注'} placeholder="本题备注（失焦保存）" key={id+':note:'+view} itemId={id} saved={saved} setPool={setPool}/>}
     </section>
   })}
  </article>

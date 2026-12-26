@@ -11,6 +11,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(SprintFiles.class);
+        registerPlugin(DirectLink.class);
         super.onCreate(savedInstanceState);
         updateBars(getResources().getConfiguration());
     }

@@ -18,6 +18,20 @@ export function privateIP(ip){
  const [a,b,...rest]=ip.split('.').map(Number)
  return [a,b,...rest].every(v=>v<256)&&(ip==='127.0.0.1'||a===10||a===192&&b===168||a===172&&b>=16&&b<=31)
 }
+export async function localPairing(host,address,code){
+ const key=host?.code||code
+ if(!host&&!/^[a-f0-9]{32}$/.test(key))throw Error('请粘贴电脑同步窗口中的配对码。')
+ const auth=await crypto.subtle.importKey('raw',await hash('auth:'+key),{name:'HMAC',hash:'SHA-256'},false,['sign'])
+ const call=channel('127.0.0.1','0'.repeat(64),async s=>hex(await crypto.subtle.sign('HMAC',auth,utf(s))),!!host)
+ const [,value]=await call(host?-6:-7,host?address:'')
+ if(host){
+  if(value==='different')throw Error('同步已在另一网络开启，请选用同步窗口中的地址。')
+  if(!/^[a-f0-9]{32}$/.test(value))throw Error('无法开启同步，请检查电脑网络或重启期末速通。')
+  code=value
+ }else address=value
+ if(!privateIP(address)||address==='127.0.0.1')throw Error('请在电脑同步窗口选择与手机同网的地址，再开启同步。')
+ return {address,code}
+}
 async function send(ip,body,temporary=false,small=false){
  if(body.length>8388608)throw Error('进度超过局域网传输限制，请改用进度文件。')
  try{

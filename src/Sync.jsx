@@ -1,13 +1,13 @@
-import {SendCourse} from './CourseShare'
+import QRCode from 'qrcode'
+import {SendCourse,phoneClient} from './CourseShare'
 import {isAndroid} from './native'
 import React, {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 import {liveQuery} from 'dexie'
-import {ArrowDownToLine, ArrowUpFromLine, CheckCircle2, Laptop, FileJson, RefreshCw, Share2, X} from 'lucide-react'
-import {Dialog} from './Reader'
+import {ArrowDownToLine, ArrowUpFromLine, CheckCircle2, RefreshCw, Share2} from 'lucide-react'
 import {db, getSetting, setSetting} from './store'
 import {mergeIntoCourse} from './progress'
 import PairScan from './PairScan'
-import {locateHost,syncLAN} from './lan'
+import {localPairing,locateHost,syncLAN} from './lan'
 import {shareProgress} from './native'
 import './sync.css'
 
@@ -134,16 +134,19 @@ export function useAutoSync({courseId, onMerged, notify}) {
   return notifyChanged
 }
 
-export default function SyncPanel({manifest,onClose,onMerged,notify}) {
+export default function ProgressTools({manifest,onMerged,notify}) {
   const id=manifest.course_id
   const [state,setState]=useState(statusByCourse.get(id))
   const [progress,setProgress]=useState(null)
   const [stored,setStored]=useState(null)
   const [loading,setLoading]=useState(true)
   const [edit,setEdit]=useState(false)
-  const [scan,setScan]=useState(false)
+  const [legacyScan,setLegacyScan]=useState(false)
   const [hint,setHint]=useState('')
-  const [ip,setIP]=useState(isAndroid()?'':'127.0.0.1')
+  const phone=phoneClient(),host=window.finalSprintHost
+  const [ip,setIP]=useState(phone?'':'127.0.0.1')
+  const [address,setAddress]=useState(host?.ips[0]||'')
+  const [qr,setQr]=useState('')
   const [code,setCode]=useState('')
   const [busy,setBusy]=useState('')
   const [feedback,setFeedback]=useState('')
@@ -188,46 +191,32 @@ export default function SyncPanel({manifest,onClose,onMerged,notify}) {
   function connect(event) {
     event.preventDefault()
     action('connect',async () => {
-      setScan(false);setHint('')
-      const config={ip:ip.trim(),code:code.trim().toLowerCase()||stored?.code||''}
+      setLegacyScan(false);setHint('')
+      let config={ip:ip.trim(),code:code.trim().toLowerCase()||stored?.code||''}
+      let image=''
+      if(!phone){
+        setQr('')
+        const local=await localPairing(host,address,config.code)
+        config={ip:'127.0.0.1',code:local.code}
+        image=await QRCode.toDataURL('FS1:'+local.address+':'+local.code,{width:220})
+      }
       const result=await syncLAN(id,config)
       onMerged(result.progress)
       await setSetting(CONFIG,config);setStored(config);setCode('');setEdit(false)
-      notify('已配对并合并本课进度')
+      setQr(image)
+      notify(phone?'已配对并合并本课进度':'电脑已连接，可用手机扫码')
       window.dispatchEvent(new Event(CONNECTED))
     })
   }
   function disconnect() {
     action('disconnect',async () => {
-      await db.settings.delete(CONFIG);setStored(null);setEdit(false);setCode('');setState(null);statusByCourse.delete(id)
+      setQr('');await db.settings.delete(CONFIG);setStored(null);setEdit(false);setCode('');setState(null);statusByCourse.delete(id)
       notify('已断开局域网同步')
     })
   }
-  return <Dialog label="进度同步" className="sync-panel" onClose={onClose}>
-    <header className="dialog-header"><div><div className="course-kicker">当前课程</div><h2>进度同步</h2></div>
-      <button className="icon-btn" onClick={onClose} aria-label="关闭进度同步"><X size={18}/></button></header>
-    <div className="sync-course"><FileJson size={17}/><strong>{manifest.title}</strong></div>
-    <section className="sync-section"><h3><Laptop size={18}/>局域网自动同步</h3>
-      {stored&&!edit ? <>
-        <p className="sync-account"><CheckCircle2 size={15}/>{stored.ip}　已配对</p>
-        {state&&<p className={'sync-status '+state.kind} role="status">{state.text}</p>}
-        <div className="sync-actions"><button disabled={!!busy} onClick={()=>action('now',async()=>{const r=await syncCourse(id);if(r)onMerged(r.progress)})}><RefreshCw size={15}/>立即同步</button><button onClick={()=>setEdit(true)} disabled={!!busy}>连接设置</button></div>
-      </> : !loading && <form onSubmit={connect}>
-        <p>在 Windows 打开 FinalSprint.exe，选择可信的家庭网络或个人热点，点「开启同步」。电脑本机用 127.0.0.1，手机填窗口里的电脑地址。只需首次配对，以后自动同步。只扫自己的电脑。配对适用于本设备所有课程，确认后将自动合并各课进度。</p>
-        <div className="sync-actions"><button type="button" disabled={!!busy} onClick={()=>{setHint('');setScan(!scan)}}>{scan?'关闭相机':'扫描电脑二维码'}</button></div>
-        {scan&&<PairScan onDone={v=>{setScan(false);if(v.error)return setHint(v.error);setIP(v.ip);setCode(v.code);setHint('已识别，请确认地址后点「配对并同步」。')}}/>}
-        {hint&&<p role="status">{hint}</p>}
-        <label>电脑地址<input value={ip} onChange={e=>setIP(e.target.value)} placeholder="192.168.1.5" required/></label>
-        <label>配对码<input type="password" value={code} onChange={e=>setCode(e.target.value)} autoComplete="off" placeholder={stored?'留空沿用配对码':'从电脑同步窗口复制'} required={!stored}/></label>
-        <div className="sync-actions"><button className="primary" disabled={!!busy}>{busy?'连接中…':'配对并同步'}</button>
-          {stored&&<><button type="button" disabled={!!busy} onClick={()=>{setIP(stored.ip);setCode('');setEdit(false)}}>取消</button><button type="button" disabled={!!busy} onClick={disconnect}>断开配对</button></>}
-        </div>
-      </form>}
-      <p>仅同步进度，课程包需分别导入。切课、回到前台或停止编辑 5 秒后合并，前台每 25 秒检查。请保持电脑同步窗口开启。</p>
-    </section>
-    {!window.finalSprintHost&&!native&&stored?.ip==='127.0.0.1'&&!edit&&<SendCourse manifest={manifest} config={stored}/>}
-    <section className="sync-section"><h3>进度文件</h3>
-      <p>含作答、错题、备注、考前选择、模板标记和闪卡熟练度。两端先导入同一课程包。</p>
+  return <>
+    <section className="sync-section"><h3>进度文件 · {manifest.title}</h3>
+      <p>含作答、错题、备注、考前30min 的题目与解题流程、必背要点收藏、模板标记、题目和闪卡熟练度。两端先导入同一课程包。</p>
       <div className="sync-actions"><button disabled={!file||!!busy} onClick={() => action('export',async () => {await shareProgress(file);notify(native?'已打开系统分享':'已导出进度文件')})}><ArrowDownToLine size={16}/>导出进度文件</button>
         <button disabled={!!busy} onClick={() => input.current?.click()}><ArrowUpFromLine size={16}/>导入合并</button>
         {canShare && <button aria-label="分享进度文件" disabled={!!busy} onClick={() => action('share',() => navigator.share({files:[file]}))}><Share2 size={16}/></button>}
@@ -236,5 +225,40 @@ export default function SyncPanel({manifest,onClose,onMerged,notify}) {
       {file && <small className="sync-file-meta">{formatKB(file.size)}　·　{progress.attempts.length} 条作答记录</small>}
     </section>
     {feedback && <p className="sync-feedback" role="status">{feedback}</p>}
-  </Dialog>
+    <details className="sync-guide"><summary>兼容旧版 · 仅同步进度</summary>
+    <section className="sync-section"><h3>旧版局域网同步</h3>
+      {stored&&!edit&&<>
+        <p className="sync-account"><CheckCircle2 size={15}/>{phone?'已配对电脑':'已保存同步连接'}</p>
+        {state&&<p className={'sync-status '+state.kind} role="status">{state.text}</p>}
+        <div className="sync-actions"><button disabled={!!busy} onClick={()=>action('now',async()=>{const r=await syncCourse(id);if(r)onMerged(r.progress)})}><RefreshCw size={15}/>立即同步</button><button onClick={()=>{setQr('');setEdit(true)}} disabled={!!busy}>连接设置</button></div>
+      </>}
+      {!loading&&(!stored||edit||!phone)&&<form onSubmit={connect}>
+        {phone?<><p>手机与电脑连接同一 Wi-Fi，在电脑「课程与同步」的旧版选项显示配对二维码。</p>
+          <div className="sync-actions"><button className="primary" type="button" disabled={!!busy} onClick={()=>{setHint('');setLegacyScan(!legacyScan)}}>{legacyScan?'关闭相机':'扫描旧版进度码'}</button></div>
+          {legacyScan&&<PairScan onDone={v=>{setLegacyScan(false);if(v.error)return setHint(v.error);setIP(v.ip);setCode(v.code);setHint('已识别，请点「配对并同步」。')}}/>}
+          {hint&&<p role="status">{hint}</p>}
+          <details className="sync-guide"><summary>手动配对</summary>
+            <label>电脑地址<input value={ip} onChange={e=>setIP(e.target.value)} placeholder="192.168.1.5"/></label>
+            <label>配对码<input type="password" value={code} onChange={e=>setCode(e.target.value)} autoComplete="off" placeholder={stored?'留空沿用配对码':'从电脑同步窗口复制'}/></label>
+          </details>
+          <button className="primary" disabled={!!busy||!ip||(!code&&!stored)}>配对并同步</button>
+        </>:qr?<div style={{textAlign:'center'}}>
+          <img alt="进度配对二维码" width="220" src={qr}/>
+          <p>手机打开「课程与同步」→「兼容旧版」→「扫描旧版进度码」→「配对并同步」。请勿分享此码。</p>
+          <button type="button" onClick={()=>setQr('')}>隐藏二维码</button>
+        </div>:<>
+          {host?<><p>仅在可信的 Wi-Fi 或个人热点下开启。手机首次扫码后，所有已导入的课程自动合并进度。</p>
+            {host.ips.length>1&&<label>与手机同网的电脑地址 <select value={address} disabled={!!busy} onChange={e=>setAddress(e.target.value)}>{host.ips.map(a=><option key={a}>{a}</option>)}</select></label>}
+            {!address&&<p role="alert">请连接 Wi-Fi 后重新打开期末速通。</p>}
+          </>:(!stored||edit)&&<><p>独立 HTML 需连接本机 EXE。打开「期末速通 · 进度同步」窗口，点「开启同步」并复制配对码。</p>
+            <label>本机配对码<input type="password" autoComplete="off" value={code} onChange={e=>setCode(e.target.value)} placeholder={stored?'留空沿用配对码':'粘贴配对码'}/></label></>}
+          <div className="sync-actions"><button className="primary" disabled={!!busy||!!host&&!address}>{busy==='connect'?'连接中…':stored?'显示进度二维码':'连接并显示进度二维码'}</button></div>
+        </>}
+        {stored&&edit&&<div className="sync-actions"><button type="button" disabled={!!busy} onClick={()=>{setIP(stored.ip);setCode('');setLegacyScan(false);setEdit(false)}}>取消</button><button type="button" disabled={!!busy} onClick={disconnect}>断开配对</button></div>}
+      </form>}
+      <p>仅合并学习进度。请保持电脑同步窗口运行。{phone?'接收新课程请点「扫码接收课程」。':'发送新课程请用「生成课程二维码」。'}</p>
+    </section>
+    {!window.finalSprintHost&&!native&&stored?.ip==='127.0.0.1'&&!edit&&<SendCourse manifest={manifest} config={stored}/>}
+    </details>
+  </>
 }

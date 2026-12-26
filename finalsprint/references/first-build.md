@@ -5,7 +5,7 @@
 遇 ZIP、ASM 或静态 HTML，先运行 `python -X utf8 scripts/unpack_sources.py input work`。下面的 --sources input 全部改成 --sources work/sources。核对 archive-map.json，包括别名、忽略清单、静态文本与原图、网页资源、源代码。不能执行原件脚本。交付前重跑展开命令加 --check，确认外层原件、内包和转换内容一致。
 
 1. `python -X utf8 scripts/first_build.py work --sources input --prepare` 一次提取并锁定原件与图文，输出文件号、文件名、页段数和分片数。按章读 work/reading/001-001.txt 等，方括号标文件号、页段、视觉状态。partial、media、page 和空页按 SKILL.md 回查 chunks 视觉记录及原件。无需重复 inspect。按 [编写前确认](intake.md) 填好自动建立的 work/chunks/intake.json，运行 `python scripts/intake.py work`。只追问影响编课且尚未明确的缺口，收到答复后再按已有证据编写。按来源、教师要求、前置、目标、题型和模拟变式列覆盖表。
-2. 先学本课作答格式，写 work/methods.txt，每模板一行 `模板ID|文件号:起页-止页|步骤符号单位、评分依据与适用条件`。同一模板的例题、自测、练习都须适用该格式，否则另立。编译时逐项关联题目及具体要求。另写逐课设计的 work/player.json。
+2. 先学本课作答格式，写 work/methods.txt，每模板一行 `模板ID|文件号:起页-止页|步骤符号单位、评分依据与适用条件`。同一模板的例题、自测、练习都须适用该格式。计算型选择题只要求选项和必要的计算依据时，按题单列覆盖行，用 `题目/题目ID|文件号:起页-止页|具体格式`。本课换算、条件和作答步骤来自多页时须覆盖完整依据。编译时逐项关联题目及具体要求。另写逐课设计的 work/player.json。
 3. 直接写 work/rows/01.txt、02.txt …，按文件名排序。配图放 work/assets。先用一专题执行 --chapter 并独立试读试答，再批量写稿。逐批运行 --checkpoint，集中修复后统一执行 `python -X utf8 scripts/first_build.py work --sources input --trial`，追加约定的 --minimum。work/preflight.json 保留风险和行号。不要另写内容构造器或生成重复套话。
 4. 全部试编核查后一次运行 `python -X utf8 scripts/first_build.py work --sources input --author 本次编写会话ID --handoff`，指定的 --minimum 参数原样追加。只做首编，拒绝覆盖。输出 course.json、chunks/figures.json、format-plan.json、draft.json、锁定未复核的 answers.json、独立题面 blind.json、未签审 review.tsv 和索引。--author 自动执行交接，兼容显式 --handoff。复检通过后先在 work/delivery 生成同名试用 .frev 和轻量 .html，再导出试卷与答案，核对页数、A4 尺寸，最后记录 handoff.json 的 delivery 清单。不要重复初始化、打印索引、另写交接总结或重复导出。若导出失败，保留首编文件，只按 papers.md 恢复导出步骤。核实风险和纸面，交独立会话做专项及全课复审再封包。委托后续独立审查时也必须返回试用包、带课 HTML 与各卷 PDF。标明试用待复核，不能将交接清单当作成品。首编后修订按增量流程。
 

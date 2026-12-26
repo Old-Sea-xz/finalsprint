@@ -75,11 +75,13 @@ def parameter_gap(criterion,answer):
 def marked_points(answer):
     """只核算同一栏内可直接相加的标分。互斥得分档、任选或系数不能相加。"""
     text=expand_equal_points(fold(answer))
-    if re.search(r"任选|至多|最多|酌情|互斥|分档|各档|档次|择一|漏选|少选|错选|答错|多选错|全对|全选正确|\(\s*0\s*分\s*\)|[)]\s*或|(?:各|每[个项点步]?|扣)\s*\d+(?:\.\d+)?\s*分",text):
+    # “门限至多为 5 毫秒”描述题目条件，只有限制得分或作答项数时才跳过求和。
+    capped = r"(?:至多|最多)\s*(?:可|为|是)?\s*(?:得|给|计|选|取|答|列|写|[零一二两三四五六七八九十百\d.]+\s*(?:分(?!钟|之)|项|点|条|个|例))"
+    if re.search(capped,text) or re.search(r"任选|酌情|互斥|分档|各档|档次|择一|漏选|少选|错选|答错|多选错|全对|全选正确|\(\s*0\s*分\s*\)|[)]\s*或|(?:各|每[个项点步]?|扣)\s*\d+(?:\.\d+)?\s*分",text):
         return None
     value=r"(?<![\d.])(\d{1,4}(?:\.\d{1,2})?)\s*分"
     rubric=re.search(r"(?:评分(?:标准|细则|要点|办法)|给分标准|分值分配|采分点)(?:如下)?\s*[:。]?",text)
-    marked=re.search(r"\(\s*"+value+r"\s*\)",text)
+    marked=re.search(r"\(\s*(?:[\u4e00-\u9fff]{1,12}\s*)?"+value+r"\s*\)",text)
     if not marked and not rubric:
         return None
     if rubric and not marked:
@@ -329,14 +331,22 @@ def inspect(draft, *, complete, coverage):
             ordinary[key]=signature(q["stem"])
         if key in papers:
             answer=str(q["answer"])
+            rubric = papers[key]
+            if (key not in repeats and re.search(r"只[改换]|仅[改换]|只替换|仅替换|更换数值|换数字|新数据",rubric["variation"])
+                    and not re.search(r"反[求推]|新增约束|改为[两多]次|分批|交换已知|逆向",rubric["variation"])):
+                add("FS403",key,"命题说明强调换数，核对是否改变了实际约束、求解目标或推理步骤")
+            scored = False
             for label,content in (("答案",answer),("解析",q["explanation"])):
                 if q["q_type"]=="mcq_multi":
                     high=excess_tier(content,Decimal(str(papers[key]["points"])))
                     if high:
                         add("FS401",key,f"{label}有单档 {high} 分，超过卷面 {papers[key]['points']} 分，核对分档条件")
                 points=marked_points(content)
+                scored |= points is not None
                 if points is not None and points!=Decimal(str(papers[key]["points"])):
                     add("FS401",key,f"{label}逐点标分共 {points} 分，卷面 {papers[key]['points']} 分，请对齐答案与题分","error")
+            if not scored and q["q_type"] in ("calculation","short_answer") and rubric["points"]>1:
+                add("FS404",key,"主观题未识别到分步标分。补齐各步分值，单点题或分档规则需独立复核")
             if re.search("权衡|取舍", q["stem"]) and re.search("权衡|取舍",answer) and not re.search(
                     "延长|缩短|增大|减小|过长|过短|越|相反|反之|虽|但|若|一方面|另一方面|前者|后者",answer.split("↵")[-1].split("\n")[-1]):
                 add("FS402",key,"要求权衡时请写出两种选择的代价、受限条件及取舍依据")

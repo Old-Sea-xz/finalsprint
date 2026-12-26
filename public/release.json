@@ -1,6 +1,6 @@
 {
-  "versionCode": 13,
-  "versionName": "1.6.0",
-  "notes": "更名期末速通，新增模拟考试、整卷作答及批量加入错题本。",
-  "downloadUrl": ""
+  "versionCode": 21,
+  "versionName": "1.6.8",
+  "notes": "题目先加入错题本，再选择加入考前30min。",
+  "downloadUrl": "https://github.com/Old-Sea-xz/finalsprint/releases/download/v1.6.8/FinalSprint-1.6.8.apk"
 }

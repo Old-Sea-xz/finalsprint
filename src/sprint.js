@@ -47,6 +47,14 @@ export function selfTest(card,goal) {
     source_ref:card.term||card.title}
 }
 
+// 兼容旧包只有伪代码讲解的专题，默写题随模板 ID 一起同步。
+export function codeRecall(card) {
+  return {id:'method:code:'+card.id,node_id:card.node_id,q_type:'short_answer',
+    stem:'默写「'+card.title+'」的伪代码，写清初值、关键操作和执行顺序。',
+    answer:card.pseudocode,explanation:card.lesson?.boundary,track:'compute',
+    task_kind:'pseudocode',linked_template_id:card.id,source_ref:card.title}
+}
+
 export function courseFeatures(course,manifest) {
   const enabled=(key,fallback)=>manifest?.player?.[key]??fallback
   const cards=orderedCards(course)
@@ -54,9 +62,13 @@ export function courseFeatures(course,manifest) {
   const canCompute=!!course.derivation_chains.length || course.quiz_items.some(q=>q.track==='compute')
   const canRemember=course.quiz_items.some(q=>q.track==='memory')||cards.some(c=>c.track==='memory'&&c.lesson?.goals?.length)
   const compute=canCompute && enabled('compute',true)
-  const canFavorite=canFlash||!!course.quiz_items.length || cards.some(c=>c.lesson?.goals?.length)
+  const canFavorite=canFlash||!!course.quiz_items.length || cards.some(c=>c.lesson?.goals?.length||c.pseudocode?.trim())
   const favorites=canFavorite && (!!course.mock_papers?.length || enabled('favorites',true))
   return {canFlash,canFavorite,canCompute,canRemember,compute,favorites,flashcards:canFlash && enabled('flashcards',false)}
+}
+
+export function inPeak(progress,kind,id){
+  return progress.peak_items?.[kind+':'+id]?.selected??(kind==='q'&&!!progress.sprint_pool?.[id]?.peak)
 }
 
 export function sprintPlan(course, progress) {
@@ -64,18 +76,21 @@ export function sprintPlan(course, progress) {
   const questions = new Map(course.quiz_items.map(q=>[q.id,q]))
   const cards = orderedCards(course)
   const ordered = new Map(), legacy = []
-  function add(item) { if(item && saved(item)) ordered.set(item.id,item) }
+  function add(item) { if(item && (saved(item)||inPeak(progress,'q',item.id))) ordered.set(item.id,item) }
   for(const node of collectOutline(course.outline_nodes).flat) {
     for(const card of cards) {
       if(card.node_id !== node.id) continue
       if(saved(card)&&!card.recall?.length)legacy.push(card)
+      if(card.pseudocode?.trim())add(codeRecall(card))
       for(const g of card.lesson?.goals || []) add(selfTest(card,g))
       for(const id of card.lesson?.quiz_ids || []) add(questions.get(id))
     }
     for(const q of course.quiz_items) if(q.node_id === node.id) add(q)
   }
-  const pool = [...ordered.values()]
+  const pool = [...ordered.values()].filter(saved)
   const memory = cards.filter(c=>c.recall?.length&&saved(c))
-  const selected = pool.filter(q=>progress.sprint_pool[q.id].peak===true)
-  return {pool,memory,selected,legacy}
+  const selected = [...ordered.values()].filter(q=>inPeak(progress,'q',q.id))
+  const flows=cards.filter(c=>c.steps).flatMap(item=>['calc','code'].filter(kind=>
+    (kind!=='code'||item.pseudocode?.trim())&&inPeak(progress,kind,item.id)).map(kind=>({kind,item})))
+  return {pool,memory,selected,legacy,flows}
 }

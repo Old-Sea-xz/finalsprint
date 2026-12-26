@@ -1,7 +1,14 @@
 import React,{useEffect,useRef,useState} from 'react'
+import {DirectStatus} from './DirectPanel'
+import {scanDirect} from './direct'
 import QRCode from 'qrcode' // soldair/node-qrcode 1.5.4 (MIT)
 import {readTicket,shareCourse} from './transfer'
 import PairScan from './PairScan'
+import {isAndroid} from './native'
+
+export function phoneClient(){
+ return !window.finalSprintHost&&(isAndroid()||/Android|iPhone|iPad|iPod|HarmonyOS/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1))
+}
 
 function message(err){return err.name==='OperationError'?'课程校验失败，已保留原课程。':err.message}
 export function SendCourse({manifest,config,host}){
@@ -30,7 +37,7 @@ export function SendCourse({manifest,config,host}){
  if(host&&!host.ips.length)return <p>请连接电脑和手机所在的局域网，再重新打开 EXE。</p>
  return <section className="sync-section"><h3>发送当前课程到手机</h3>
   {host?.ips.length>1&&<label>选择与手机同网的电脑地址 <select disabled={!!task.current} value={address} onChange={e=>pick(e.target.value)}>{host.ips.map(ip=><option key={ip}>{ip}</option>)}</select></label>}
-  <p>仅分享课程内容，不含个人进度。手机进入「导入课程」扫码接收。</p>
+  <p>仅分享课程内容，不含个人进度。手机进入「课程与同步」扫码接收。</p>
   {share&&<div style={{textAlign:'center'}}><img alt="课程二维码" width="220" src={share.src}/><p>仅供本人使用，最多 10 分钟有效。关闭此面板即结束分享。</p><button onClick={async()=>{try{await navigator.clipboard.writeText(share.ticket);setStatus('课程码已复制')}catch{setStatus(share.ticket)}}}>复制课程码</button></div>}
   {status&&<p style={{overflowWrap:'anywhere'}} role="status">{status}</p>}
   <div className="sync-actions">{task.current?<button onClick={stop}>结束分享</button>:<button onClick={start}>生成课程二维码</button>}</div>
@@ -47,6 +54,7 @@ export function ReceiveCourse({onFile,busy}){
   const ctrl=task.current=new AbortController()
   say('正在获取课程信息…')
   try{
+   if(text.trim().startsWith('FS3:')){await scanDirect(text);task.current=null;say('');return}
    const data=await readTicket(text)
    if(!ctrl.signal.aborted){task.current=null;show(data);say('')}
   }catch(e){if(!ctrl.signal.aborted){task.current=null;say(message(e))}}
@@ -62,6 +70,7 @@ export function ReceiveCourse({onFile,busy}){
   }catch(e){if(!ctrl.signal.aborted){reset();say(message(e))}}
  }
  return <section className="sync-section">
+  <p>只扫自己的电脑。接收课程后自动同步本课进度，替换上一次直连。</p>
   {info?<><h3>{info.title}</h3><p>来自电脑 {info.ip}</p><p>{info.previous?'本机 v'+info.previous.version+' · '+info.previous.counts.quizzes+' 题 → ':'新增课程 '}v{info.version} · {info.count} 题</p>
    <p>{info.order===0?'同版本将覆盖现有内容。':''}保留相同题号的作答记录、备注和收藏。只接收可信电脑的课程。</p>
    {!task.current&&<button className="primary" onClick={load}>{info.previous?'确认更新':'确认导入'}</button>}</>:!task.current&&<>
@@ -70,5 +79,6 @@ export function ReceiveCourse({onFile,busy}){
   </>}
   {(scan||info||task.current)&&<button disabled={busy} onClick={reset}>取消</button>}
   {status&&<p role="status">{status}</p>}
+  <DirectStatus/>
  </section>
 }

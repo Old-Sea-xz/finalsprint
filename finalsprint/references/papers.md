@@ -37,7 +37,7 @@ types 只限制可用题型，不保证每种题型均出现。逐卷核对实�
 
 ## 双文档交付
 
-在全课复审之前执行以下命令，默认读取 course.json 同级 assets。脚本在隔离的临时浏览器中读取草稿，不修改用户数据库。使用独立的本机 FinalSprint.html。优先采用 --player 显式指定的可信文件，否则依次查找项目 release/FinalSprint.html、web/FinalSprint.html 和用户目录 .workbuddy/FinalSprint/FinalSprint.html。无需把 HTML 放进 Skill 或课程包。优先 Edge、Chrome，再试 Playwright Chromium。缺少浏览器时用 python -m playwright install chromium。禁止上传私人材料到外部转换站。
+在全课复审之前执行以下命令，默认读取 course.json 同级 assets。脚本在隔离的临时浏览器中读取草稿，不修改用户数据库。使用独立的本机 FinalSprint.html。优先采用 --player 显式指定的可信文件。分享版自动校验并使用 player/FinalSprint.html，损坏时应重新解压完整发行包。源码版依次查找项目 release/FinalSprint.html、web/FinalSprint.html 和用户目录 .workbuddy/FinalSprint/FinalSprint.html。不得将 HTML 放进 .frev。优先 Edge、Chrome，再试 Playwright Chromium。缺少浏览器时用 python -m playwright install chromium。禁止上传私人材料到外部转换站。
 
 ~~~text
 python scripts/export_papers.py 工作目录/course.json --out 工作目录/chunks/papers

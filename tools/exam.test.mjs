@@ -1,12 +1,12 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
-import {unzipSync} from 'fflate'
 import {examIds,regular,collect,mark} from '../src/exam.js'
 import {mergeProgress} from '../src/progress.js'
 import {sprintPlan} from '../src/sprint.js'
 
-const load=()=>JSON.parse(new TextDecoder().decode(unzipSync(readFileSync('public/demo.frev'))['course.json']))
+// 固定原 1.6 示例中的一张卷与 7 道普通题，内置课程可以独立升级。
+const load=()=>JSON.parse(readFileSync(new URL('./fixtures/demo-v1.6.json',import.meta.url),'utf8'))
 test('原题和模拟题互斥，旧课不改变',()=>{
  const c=load()
  assert.equal(examIds(c).size,4)

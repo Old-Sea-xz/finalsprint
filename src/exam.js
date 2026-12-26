@@ -1,3 +1,5 @@
+import {editEntry} from './questionState.js'
+
 export function examIds(course){
  const papers=new Set(),used=new Set()
  const bank=new Map(course.quiz_items.map(q=>[q.id,q]))
@@ -22,7 +24,7 @@ export function regular(course){
 export function collect(p,ids,now){
  for(const id of new Set(ids)){
   const old=p.sprint_pool[id]
-  if(!old?.in_pool)p.sprint_pool[id]={...old,in_pool:true,peak:false,note:old?.note||'',updated_at:Math.max(now,(old?.updated_at||0)+1)}
+  if(!old?.in_pool)p.sprint_pool[id]=editEntry(old,true,undefined,now)
  }
 }
 export function mark(q,answer){

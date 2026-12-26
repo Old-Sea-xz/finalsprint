@@ -1,0 +1,9 @@
+.sketch-pad,.time-plot{margin:16px 0;min-width:0;max-width:100%;break-inside:avoid}
+.sketch-pad>div{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-bottom:8px;font-size:13px}
+.sketch-pad b{margin-right:auto}
+.sketch-pad button{padding:7px 10px;font-size:13px;background:var(--surface);color:var(--ink);border:1px solid var(--line)}
+.sketch-pad button[aria-pressed=true]{color:var(--accent);background:var(--tint)}
+.sketch-pad svg{display:block;cursor:crosshair;width:100%;aspect-ratio:2/1;background-color:white;background-image:radial-gradient(#cbd5df 1px,transparent 1px);background-size:3.333% 6.666%;border:1px solid #dee4eb;border-radius:10px;user-select:none}
+.time-plot{overflow-x:auto;font-size:13px}
+.time-plot svg{display:block;background:#fff;width:100%;text-anchor:middle;font:14px system-ui}
+@media print{.sketch-pad{display:none}.time-plot{overflow:visible}.time-plot svg{min-width:0!important}}
