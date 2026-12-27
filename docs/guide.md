@@ -4,6 +4,10 @@
 
 ## 生成自己的课程
 
+推荐把[首页的一句话安装指令](../README.md#一句话安装制课技能)发给 WorkBuddy。验证成功后，直接跳到「开始制课」。
+
+### 手动安装
+
 1. 下载 [WorkBuddy 技能包](https://github.com/Old-Sea-xz/finalsprint/releases/download/v1.6.8/finalsprint.zip)，解压后把整个 `finalsprint` 文件夹放入 `%USERPROFILE%\.workbuddy\skills\`。检查 `SKILL.md` 和 `player` 是否直接位于该文件夹下。
 2. 安装 Python 3.10 或更新版本。打开 PowerShell，运行下方命令。导出 PDF 会用到本机 Edge 或 Chrome。两者都没有时，另运行 `python -m playwright install chromium`。
 
@@ -11,7 +15,9 @@
 python -m pip install -r "$HOME\.workbuddy\skills\finalsprint\requirements.txt"
 ~~~
 
-3. 打开 WorkBuddy 新会话，附上有权使用的课件、考纲和作业。复制下面的要求，补充老师划的重点和考试题型。
+### 开始制课
+
+打开 WorkBuddy 新会话，附上有权使用的课件、考纲和作业。复制下面的要求，补充老师划的重点和考试题型。
 
 > 用 finalsprint 把这些资料做成复习课。先核对考试范围，再按专题整理讲解和练习。请交付可导入的 .frev、双击即学的带课 HTML，以及 A、B 两套模拟卷和各自的答案 PDF。
 

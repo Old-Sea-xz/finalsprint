@@ -6,12 +6,24 @@
   <strong><a href="https://github.com/Old-Sea-xz/finalsprint/releases/download/v1.6.8/FinalSprint.html">网页版</a></strong> ·
   <a href="https://github.com/Old-Sea-xz/finalsprint/releases/download/v1.6.8/FinalSprint.exe">Windows</a> ·
   <a href="https://github.com/Old-Sea-xz/finalsprint/releases/download/v1.6.8/FinalSprint-1.6.8.apk">Android</a> ·
-  <a href="https://github.com/Old-Sea-xz/finalsprint/releases/download/v1.6.8/finalsprint.zip">制课技能</a>
+  <a href="#一句话安装制课技能">Agent 安装</a>
 </p>
 
 ![电脑端按考纲学习进程调度，手机端重答同一章节的单选题并查看解析](docs/screenshots/overview.png)
 
 **第一次用？** 下载网页版（免安装），双击打开，点「开始刷题」。内置《操作系统 · 进程调度》，有 7 道练习和一套 4 题模拟卷。复习时无需联网或登录。
+
+## 一句话安装制课技能
+
+复制下面这句话发给 **WorkBuddy**。只想刷题可以跳过。
+
+```text
+请从
+https://github.com/Old-Sea-xz/finalsprint/releases/download/v1.6.8/finalsprint.zip
+下载并安装到我的 WorkBuddy 技能目录，装好依赖并验证内置播放器能离线打开。
+```
+
+装好后新开会话，附上课件，发送「用 finalsprint 把这些资料做成复习课」。[手动安装与制课示例](docs/guide.md#生成自己的课程)
 
 ## 按手头的资料开始
 
@@ -19,7 +31,7 @@
 | --- | --- |
 | 带课 HTML | 保存到本地，用浏览器打开，课程已装好。 |
 | `.frev` 课程包 | 打开任一播放器，在「课程与同步」里选择课程包。[看导入步骤](docs/guide.md#导入与复习) |
-| 课件或作业 | [安装 制课技能](docs/guide.md#生成自己的课程)，把资料发给它，得到课程包、带课网页和两套模拟卷及答案 PDF。 |
+| 课件或作业 | [让 Agent 安装制课技能](#一句话安装制课技能)，可生成课程包、带课网页和两套模拟卷及答案 PDF。 |
 
 ## 从第一道题到考前半小时
 
