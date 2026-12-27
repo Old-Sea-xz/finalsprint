@@ -9,7 +9,9 @@
   <a href="#一句话安装制课技能">Agent 安装</a>
 </p>
 
-![从课程资料到复习：制课技能整理考点，导入课程包或打开带课网页，再练习和复习错题](docs/workflow.svg)
+![电脑端按考纲学习进程调度，手机端重答同一章节的单选题并查看解析](docs/screenshots/overview.png)
+
+<p align="center">图为导入示例课程后的学习界面。首次打开时，请先导入自己的课程包。</p>
 
 ## 一句话安装制课技能
 
@@ -32,6 +34,12 @@ https://github.com/Old-Sea-xz/finalsprint/releases/download/v1.6.9/finalsprint.z
 | 课件或作业 | [让 Agent 安装制课技能](#一句话安装制课技能)，可生成课程包、带课网页和两套模拟卷及答案 PDF。 |
 
 ## 从第一道题到考前半小时
+
+<p align="center">
+  <a href="docs/screenshots/import.png"><img src="docs/screenshots/import.png" width="31%" alt="在课程与同步里导入课程包"></a>
+  <a href="docs/screenshots/exam.png"><img src="docs/screenshots/exam.png" width="31%" alt="电子作答中的模拟卷，已完成第 1 题"></a>
+  <a href="docs/screenshots/filter.png"><img src="docs/screenshots/filter.png" width="31%" alt="错题本按熟练度筛选，重练时先隐藏答案"></a>
+</p>
 
 1. **选课学考点**　打开「考纲学习」，选一个专题。读完讲解，点「本专题练习」检验掌握程度。
 2. **练习或做整卷**　日常单选点一下就能看解析。模拟考试等交卷后再核对，也可以打印试卷。
