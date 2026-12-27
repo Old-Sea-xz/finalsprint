@@ -1,6 +1,6 @@
 {
-  "versionCode": 21,
-  "versionName": "1.6.8",
-  "notes": "题目先加入错题本，再选择加入考前30min。",
-  "downloadUrl": "https://github.com/Old-Sea-xz/finalsprint/releases/download/v1.6.8/FinalSprint-1.6.8.apk"
+  "versionCode": 22,
+  "versionName": "1.6.9",
+  "notes": "首次使用请导入自己的课程包。",
+  "downloadUrl": "https://github.com/Old-Sea-xz/finalsprint/releases/download/v1.6.9/FinalSprint-1.6.9.apk"
 }

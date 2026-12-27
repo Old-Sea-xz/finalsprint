@@ -19,7 +19,7 @@ for(const f of files.filter(f=>/\.(woff2?|ttf)$/.test(f))){
  css=css.replaceAll('./'+f,'data:font/'+type+';base64,'+await data(base+f))
 }
 if(css.includes('url(./'))throw Error('External CSS asset')
-const payload=await data(preview||'dist/demo.frev')
+const payload=preview ? await data(preview) : ''
 const previewKey=preview?createHash('sha256').update(payload).digest('hex').slice(0,20):''
 const inline='const offlineWorker=URL.createObjectURL(new Blob([Uint8Array.from(atob("'+await data(base+worker)+'"),x=>x.charCodeAt(0))],{type:"text/javascript"}));\n'+
  (preview?'window.finalSprintPreview=true;window.finalSprintPreviewKey="'+previewKey+'";\n':'')+

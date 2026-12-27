@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ~~~
 
-打开终端显示的本机地址，即可试用内置的原创操作系统示例。使用 npm run build 生成 dist 后，Windows 可双击「打开期末冲刺.cmd」启动本地静态站点（需 Python 3.10+）。首次联网加载后再测试离线使用。
+打开终端显示的本机地址，点「导入课程包」选择自己的文件。使用 npm run build 生成 dist 后，Windows 可双击「打开期末冲刺.cmd」启动本地静态站点（需 Python 3.10+）。首次联网加载后再测试离线使用。
 
 ## 用 WorkBuddy 生成课程
 
@@ -43,7 +43,7 @@ pwsh -File tools/build_android.ps1 -WebReady
 python tools/package_site.py
 ~~~
 
-仅使用通用播放器构建命令。旧版 -Vehicle 参数依赖非公开资料，不适用于本仓库。Android 首次构建会在本机生成签名材料，后续覆盖安装需保持同一签名。请加密备份，勿提交密钥或个人进度。源码仓库只含原创示例，安装包在 Releases 提供。可选的 Worker 与局域网传输无关，局域网使用无需域名。
+仅使用通用播放器构建命令。旧版 -Vehicle 参数依赖非公开资料，不适用于本仓库。Android 首次构建会在本机生成签名材料，后续覆盖安装需保持同一签名。请加密备份，勿提交密钥或个人进度。安装包在 Releases 提供。可选的 Worker 与局域网传输无关，局域网使用无需域名。
 
 ## 第三方组件
 

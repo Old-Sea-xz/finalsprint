@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 190" role="img" aria-labelledby="title">
+<title id="title">期末速通使用流程</title>
+<rect width="900" height="190" rx="18" fill="#102957"/>
+<g fill="none" stroke="#72d9ff" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+<path d="M127 40h32l13 13v36h-45z M158 40v14h14 M138 65h22m-22 11h14"/>
+<path d="M450 38l32 16-32 16-32-16z M418 67l32 16 32-16 M418 80l32 16 32-16"/>
+<circle cx="750" cy="66" r="27"/><path d="M737 65l10 10 18-21"/>
+<path stroke="#678abf" d="M272 69h56l-11-11m11 11-11 11 M572 69h56l-11-11m11 11-11 11"/>
+</g>
+<g text-anchor="middle" font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="25" font-weight="bold" fill="white">
+<text x="150" y="129">整理资料</text><text x="450" y="129">生成复习课</text><text x="750" y="129">离线复习</text>
+<g font-size="18" font-weight="400" fill="#bed8fb"><text x="150" y="161">课件 · 作业 · 考试范围</text><text x="450" y="161">课程包 · 网页 · 模拟卷</text><text x="750" y="161">学考点 · 做题 · 复盘</text></g></g></svg>

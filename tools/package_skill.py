@@ -1,9 +1,6 @@
 """生成可直接转发的 WorkBuddy Skill。只从 web/ 读取公开播放器。"""
 import argparse
-import base64
 import hashlib
-import io
-import json
 from pathlib import Path
 import tempfile
 from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
@@ -18,14 +15,8 @@ def public_template():
     start=b'window.finalSprintDemo="data:application/zip;base64,'
     if player.count(start)!=1 or b"window.finalSprintPreview=true;" in player:
         raise ValueError("分享版只能使用公开通用播放器")
-    demo=base64.b64decode(player.partition(start)[2].partition(b'";')[0],validate=True)
-    # 只允许仓库自带的原创示例，防止误传同 ID 的私有修订包。
-    if hashlib.sha256(demo).hexdigest() != "1b3c2fd0255ffb3f731b3df7070d97c3d2d5ae20aa003508dacbf3226f4988ff":
-        raise ValueError("内置课程与已核实的公开示例不一致")
-    with ZipFile(io.BytesIO(demo)) as z:
-        manifest=json.loads(z.read("manifest.json"))
-        if manifest.get("course_id")!="finalsprint-demo" or z.testzip():
-            raise ValueError("播放器没有使用公开示例，请检查是否混入私人课程")
+    if not player.partition(start)[2].startswith(b'";'):
+        raise ValueError("禁止在通用播放器中附带课程")
     return player
 
 

@@ -53,7 +53,6 @@ try {
         Confirm-Result '构建智能车辆专版'
         Copy-Item android/app/src/main/assets/capacitor.*.json -Destination $assets
         Copy-Item -LiteralPath $course -Destination "$assets/public/vehicle.frev"
-        Remove-Item -LiteralPath "$assets/public/demo.frev"
         $variant = @('-PvehicleEdition')
     } else {
         if (-not $WebReady) {
@@ -72,7 +71,7 @@ try {
     Confirm-Result '校验 APK 签名'
     $releaseDir = Join-Path $projectRoot 'release'
     if (-not (Test-Path -LiteralPath $releaseDir)) { New-Item -ItemType Directory -Path $releaseDir | Out-Null }
-    $name = if ($Vehicle) { 'FinalSprint-Vehicle-1.6.8.apk' } else { 'FinalSprint-1.6.8.apk' }
+    $name = if ($Vehicle) { 'FinalSprint-Vehicle-1.6.9.apk' } else { 'FinalSprint-1.6.9.apk' }
     $output = Join-Path $releaseDir $name
     Copy-Item -LiteralPath $apk -Destination $output
     Write-Output $output

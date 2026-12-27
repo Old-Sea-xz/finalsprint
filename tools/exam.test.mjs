@@ -1,12 +1,17 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {readFileSync} from 'node:fs'
 import {examIds,regular,collect,mark} from '../src/exam.js'
 import {mergeProgress} from '../src/progress.js'
 import {sprintPlan} from '../src/sprint.js'
 
-// 固定原 1.6 示例中的一张卷与 7 道普通题，内置课程可以独立升级。
-const load=()=>JSON.parse(readFileSync(new URL('./fixtures/demo-v1.6.json',import.meta.url),'utf8'))
+function load(){
+ const ids=Array.from({length:4},(_,i)=>'mock-a'+(i+1))
+ const questions=ids.map(quiz_id=>({quiz_id,points:2}))
+ const items=[...Array.from({length:7},(_,i)=>'q'+i),...ids]
+ return {outline_nodes:[{id:'n',title:'T',parent_id:null,order:1}],concept_cards:[],contrast_matrices:[],derivation_chains:[],
+  mock_papers:[{id:'mock',total:8,questions}],
+  quiz_items:items.map(id=>({id,node_id:'n',q_type:'calculation',answer:'1',explanation:'x',source_ref:ids.includes(id)?'模拟卷':'练习'}))}
+}
 test('原题和模拟题互斥，旧课不改变',()=>{
  const c=load()
  assert.equal(examIds(c).size,4)

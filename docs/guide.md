@@ -8,7 +8,7 @@
 
 ### 手动安装
 
-1. 下载 [WorkBuddy 技能包](https://github.com/Old-Sea-xz/finalsprint/releases/download/v1.6.8/finalsprint.zip)，解压后把整个 `finalsprint` 文件夹放入 `%USERPROFILE%\.workbuddy\skills\`。检查 `SKILL.md` 和 `player` 是否直接位于该文件夹下。
+1. 下载 [WorkBuddy 技能包](https://github.com/Old-Sea-xz/finalsprint/releases/download/v1.6.9/finalsprint.zip)，解压后把整个 `finalsprint` 文件夹放入 `%USERPROFILE%\.workbuddy\skills\`。检查 `SKILL.md` 和 `player` 是否直接位于该文件夹下。
 2. 安装 Python 3.10 或更新版本。打开 PowerShell，运行下方命令。导出 PDF 会用到本机 Edge 或 Chrome。两者都没有时，另运行 `python -m playwright install chromium`。
 
 ~~~powershell
@@ -25,9 +25,7 @@ python -m pip install -r "$HOME\.workbuddy\skills\finalsprint\requirements.txt"
 
 ## 导入与复习
 
-收到带课 HTML，保存后直接用浏览器打开。收到 `.frev`，打开播放器的「课程与同步」，电脑点「选择或拖入课程包」，手机点「选择课程包」。
-
-<img src="screenshots/import.png" alt="在课程与同步里选择课程包" width="320">
+收到带课 HTML，保存后直接用浏览器打开。收到 `.frev`，首次打开播放器点「导入课程包」，已有课程时点「课程与同步」。电脑点「选择或拖入课程包」，手机点「选择课程包」。
 
 - **日常练习**　单选点击即判，多选选够后自动判定，也可以提前核对。简答和计算题可主动查看参考。答错后点「加入错题本」才会收录。
 - **错题本**　答案默认收起。重新选答，或点「查看答案与解析」。按轨道和熟练度组合筛选，再点一次已选等级可取消。闪卡单独评级。

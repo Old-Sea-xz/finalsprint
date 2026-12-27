@@ -73,23 +73,18 @@ function App(){
     setError('');setBusy('正在打开课程')
     try{
       let items=await listCourses()
-      const BUILTIN_COURSE='finalsprint-demo'
-      const installed=items.find(m=>m.course_id===builtIn)
-      if(!(await getSetting('library-managed')) && (builtIn ? !installed : true)){
-        const fileName=builtIn ? 'vehicle.frev' : 'demo.frev'
-        const response=await fetch(window.finalSprintDemo||'./'+fileName)
-        if(!response.ok) throw Error('内置课程读取失败，请重新打开播放器。')
-        await importCourse(new File([await response.blob()],fileName))
+      const preview=window.finalSprintPreview && window.finalSprintDemo
+      if(!items.length && !(await getSetting('library-managed')) && (preview || builtIn)){
+        const response=await fetch(preview || './vehicle.frev')
+        if(!response.ok) throw Error('课程读取失败，请重新打开。')
+        await importCourse(new File([await response.blob()],'course.frev'))
         items=await listCourses()
       }
       setLibrary(items)
       if(!items.length)return
       const prior=await getSetting('current-course')
       const firstLaunch=builtIn && !await getSetting('opened:'+builtIn)
-      const demoFirst=!builtIn && !await getSetting('opened:'+BUILTIN_COURSE)
-      const next=demoFirst && items.some(m=>m.course_id===BUILTIN_COURSE) ? BUILTIN_COURSE
-        : firstLaunch && items.some(m=>m.course_id===builtIn) ? builtIn
-        : items.some(m=>m.course_id===prior) ? prior : items[0].course_id
+      const next=items.some(m=>m.course_id===prior) ? prior : items[0].course_id
       if(window.finalSprintPreview && await inheritPreviewProgress(next).catch(()=>true))
         notify('部分旧记录未能读取，可从旧网页导出进度后导入合并')
       await choose(next)
@@ -98,7 +93,6 @@ function App(){
         setView('practice')
         if(firstLaunch) await setSetting('opened:'+builtIn,true)
       }
-      if(demoFirst && next===BUILTIN_COURSE) await setSetting('opened:'+BUILTIN_COURSE,true)
     }catch(err){setError(err.message||'打开课程失败')}finally{setBusy('');setReady(true)}
   },[choose])
   useEffect(()=>{start()},[start])
@@ -234,19 +228,22 @@ function App(){
     </button>)}</nav>
   return <>
     <input ref={filePicker} type="file" hidden aria-label="选择课程包" accept={isAndroid()?'*/*':'.frev,.frev-sync'} onChange={e=>onFile(e.target.files[0])}/>
-    {view==='peak'&&bundle&&progress?<Peak key={id} {...props} onMethods={methods?()=>go('methods'):null} onPool={()=>go('pool')} onStudy={()=>go('study')} onExit={()=>go(parentView.current)}/>:
+    {!bundle&&!busy&&ready&&!error?<main className="startup" style={{minHeight:'100dvh',justifyContent:'center'}}>
+      <Brand/>
+      <button className="primary" onClick={opening}>导入课程包</button>
+    </main>:view==='peak'&&bundle&&progress?<Peak key={id} {...props} onMethods={methods?()=>go('methods'):null} onPool={()=>go('pool')} onStudy={()=>go('study')} onExit={()=>go(parentView.current)}/>:
     <div className={railHidden?"shell rail-hidden":"shell"}><aside id="main-rail" className="rail"><div className="rail-brand"><Brand/>{!railHidden&&railToggle}</div>
       <button className="course-switch" onClick={opening}><div className="course-symbol"><Layers3 size={19}/></div><span><small>当前课程</small><b>{manifest?.title||'课程库'}</b></span><ChevronDown size={15}/></button>
       <div className="nav-group-title">复习工作台</div>{nav(false)}
       <div className="rail-foot"><button className="rail-action" onClick={opening}><FolderOpen size={18}/> 课程与同步</button>
-      <span className="rail-version"><span className="status-dot"/> 本地工作区 <small>V1.6.8</small></span></div>
+      <span className="rail-version"><span className="status-dot"/> 本地工作区 <small>V1.6.9</small></span></div>
     </aside><div className="workspace"><header className="topbar"><div className="breadcrumb">{railHidden&&railToggle}<span>复习工作台</span><ChevronRight size={13}/><b>{section?.name}</b></div>
       <div className="mobile-brand"><Brand/></div>
       <div className="top-actions"><span className="offline-state"><span className="status-dot"/>{!online?'离线模式':swReady?'离线就绪':'本地学习'}</span>
       <button className="top-import" onClick={opening}><FolderOpen size={16}/><span>课程与同步</span></button></div></header>
       <main className="page">
         {(!bundle||!progress)?<div className="startup"><BookOpen size={28}/><h2>{error?'课程暂时无法打开':ready&&!busy?'课程库为空':'正在打开课程'}</h2>{ready&&!busy&&!error&&<button className="primary" onClick={opening}>导入课程包</button>}{error&&<><p>{error}</p><button onClick={start}><RotateCw size={16}/> 重新打开</button></>}</div>:<>
-          <div className="course-header"><div><div className="course-kicker"><span className="kicker-line"/>{id==='finalsprint-demo'?'内置示例课程':id===builtIn?'内置课程':'本地课程'}</div>
+          <div className="course-header"><div><div className="course-kicker"><span className="kicker-line"/>本地课程</div>
           <h1>{view==='study'?manifest.title:section?.name}</h1><div className="course-meta">{view==='study'?<><span><Layers3 size={14}/> {course.outline_nodes.length} 个专题</span>{features.compute&&course.derivation_chains.length>0&&<><i/><span>{course.derivation_chains.length} 个计算模板</span></>}<i/><span>{ordinary.quiz_items.length} 道练习{course.mock_papers?.length?' · '+course.mock_papers.length+' 套模拟卷（共 '+(course.quiz_items.length-ordinary.quiz_items.length)+' 题）':''}</span></>:<span><BookOpen size={14}/> {manifest.title}</span>}</div></div>
           {view==='study'&&ordinary.quiz_items.length>0&&<button className="primary hero-cta" onClick={()=>go('practice')}>{quizId?'继续刷题':'开始刷题'}<ArrowRight size={16}/></button>}
           </div>

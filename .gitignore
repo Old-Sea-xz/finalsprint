@@ -22,7 +22,6 @@ worker/wrangler.toml
 *.key
 *.pfx
 *.frev
-!public/demo.frev
 *.frev-sync
 *.sqlite*
 *.db

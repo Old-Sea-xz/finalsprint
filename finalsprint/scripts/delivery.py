@@ -4,13 +4,12 @@ import base64
 from datetime import datetime, timezone
 from hashlib import sha256
 from html import escape
-import io
 import json
 import os
 from pathlib import Path
 import re
 import tempfile
-from zipfile import BadZipFile, ZipFile
+from zipfile import BadZipFile
 
 SLOT = b'window.finalSprintDemo="data:application/zip;base64,'
 PREVIEW = b'window.finalSprintPreview=true;'
@@ -54,13 +53,9 @@ def make_html(template, package, title):
     if PREVIEW in page or MARK in page:
         raise ValueError("须使用通用单文件播放器，不能使用带课预览或普通网页")
     head, tail = page.split(SLOT)
-    demo, end, tail = tail.partition(b'";')
-    try:
-        with ZipFile(io.BytesIO(base64.b64decode(demo,validate=True))) as archive:
-            if not end or not {"manifest.json","course.json"} <= set(archive.namelist()):
-                raise ValueError("缺少原始示例")
-    except (BadZipFile,ValueError) as exc:
-        raise ValueError("播放器课程数据槽损坏") from exc
+    payload, end, tail = tail.partition(b'";')
+    if payload or not end:
+        raise ValueError("请使用不含课程的通用播放器模板")
     head, count = re.subn(rb"<title>[^<]*</title>", lambda _:
                          b"<title>"+escape(title).encode()+b"</title>"+MARK, head, count=1)
     if count != 1:

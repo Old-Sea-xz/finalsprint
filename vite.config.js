@@ -22,6 +22,8 @@ function offlineApp() {
       return [{tag: 'script', attrs: {src: './register-sw.js', defer: true}, injectTo: 'head'}]
     },
     async closeBundle() {
+      const filesOnDisk=await filesIn(output)
+      if(filesOnDisk.some(name=>/\.frev(?:-sync)?$/i.test(name))) throw Error('发布目录中不允许包含课程或进度文件')
       await writeFile(path.join(output, 'register-sw.js'), [
         "if ('serviceWorker' in navigator && !window.Capacitor?.isNativePlatform?.()) {",
         "  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));",
